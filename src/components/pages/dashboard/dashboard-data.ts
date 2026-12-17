@@ -1,4 +1,5 @@
 import { getPresetAvatarByIndex } from "#/lib/avatars";
+import { idDashboard } from "#/locales/id/dashboard";
 
 export interface DashboardMetric {
   title: string;
@@ -14,9 +15,10 @@ export interface ImpactStatItem {
   title: string;
   value: string;
   unit: string;
+  subtext?: string;
   styleVariant: "brand" | "default";
   iconName: "package" | "leaf" | "users";
-  trend: {
+  trend?: {
     value: string;
     label: string;
     isPositive: boolean;
@@ -25,17 +27,71 @@ export interface ImpactStatItem {
   className?: string;
 }
 
+export function buildDashboardImpactStats(apiStats: {
+  total_donations_completed: number;
+  total_sponsors_active: number;
+  total_weight_kg: number;
+  total_volume_liters: number;
+  total_beneficiaries_served: number;
+  total_portions: number;
+}): ImpactStatItem[] {
+  const formatNum = (val: number) =>
+    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(val);
+
+  return [
+    {
+      id: "stat-food-rescue",
+      title: idDashboard.impactStats.foodRescueTitle,
+      value: formatNum(apiStats.total_donations_completed),
+      unit: idDashboard.impactStats.foodRescueUnit,
+      subtext: idDashboard.impactStats.activeSponsorsSubtext(
+        formatNum(apiStats.total_sponsors_active),
+      ),
+      styleVariant: "brand",
+      iconName: "package",
+      illustrationKey: "fast-food",
+      className: "min-h-[148px]",
+    },
+    {
+      id: "stat-food-saved",
+      title: idDashboard.impactStats.foodSavedTitle,
+      value: formatNum(apiStats.total_weight_kg),
+      unit: idDashboard.impactStats.foodSavedUnit,
+      subtext: idDashboard.impactStats.foodVolumeSubtext(
+        formatNum(apiStats.total_volume_liters),
+      ),
+      styleVariant: "default",
+      iconName: "leaf",
+      illustrationKey: "organic-food",
+      className: "min-h-[148px]",
+    },
+    {
+      id: "stat-total-heroes",
+      title: idDashboard.impactStats.totalHeroesTitle,
+      value: formatNum(apiStats.total_beneficiaries_served),
+      unit: idDashboard.impactStats.totalHeroesUnit,
+      subtext: idDashboard.impactStats.portionsSubtext(
+        formatNum(apiStats.total_portions),
+      ),
+      styleVariant: "default",
+      iconName: "users",
+      illustrationKey: "charity-heroes",
+      className: "min-h-[148px]",
+    },
+  ];
+}
+
 export const DEFAULT_IMPACT_STATS: ImpactStatItem[] = [
   {
     id: "stat-food-rescue",
-    title: "Food Rescue",
+    title: idDashboard.impactStats.foodRescueTitle,
     value: "372",
-    unit: "Aksi",
+    unit: idDashboard.impactStats.foodRescueUnit,
     styleVariant: "brand",
     iconName: "package",
     trend: {
       value: "+18 aksi",
-      label: "bulan ini",
+      label: idDashboard.impactStats.trendMonth,
       isPositive: true,
     },
     illustrationKey: "fast-food",
@@ -43,14 +99,14 @@ export const DEFAULT_IMPACT_STATS: ImpactStatItem[] = [
   },
   {
     id: "stat-food-saved",
-    title: "Makanan Diselamatkan",
+    title: idDashboard.impactStats.foodSavedTitle,
     value: "3.077",
-    unit: "Kg",
+    unit: idDashboard.impactStats.foodSavedUnit,
     styleVariant: "default",
     iconName: "leaf",
     trend: {
       value: "+624 Kg",
-      label: "bulan ini",
+      label: idDashboard.impactStats.trendMonth,
       isPositive: true,
     },
     illustrationKey: "organic-food",
@@ -58,14 +114,14 @@ export const DEFAULT_IMPACT_STATS: ImpactStatItem[] = [
   },
   {
     id: "stat-total-heroes",
-    title: "Total Heroes",
+    title: idDashboard.impactStats.totalHeroesTitle,
     value: "14.933",
-    unit: "Orang",
+    unit: idDashboard.impactStats.totalHeroesUnit,
     styleVariant: "default",
     iconName: "users",
     trend: {
       value: "+3.020 orang",
-      label: "bulan ini",
+      label: idDashboard.impactStats.trendMonth,
       isPositive: true,
     },
     illustrationKey: "charity-heroes",
@@ -84,22 +140,22 @@ export interface QuickActionItem {
 export const DEFAULT_QUICK_ACTIONS: QuickActionItem[] = [
   {
     id: "add-donation",
-    title: "Tambah Donasi",
-    subtitle: "Catat aksi food rescue baru",
+    title: idDashboard.quickActions.addDonation,
+    subtitle: idDashboard.quickActions.addDonationSubtitle,
     iconName: "plus",
     href: "/admin/donation/add",
   },
   {
     id: "request-reimburse",
-    title: "Ajukan Reimburse",
-    subtitle: "Klaim biaya operasional",
+    title: idDashboard.quickActions.requestReimburse,
+    subtitle: idDashboard.quickActions.requestReimburseSubtitle,
     iconName: "wallet",
     href: "/admin/reimburse/request",
   },
   {
     id: "add-volunteer",
-    title: "Tambah Volunteer",
-    subtitle: "Daftarkan relawan baru",
+    title: idDashboard.quickActions.addVolunteer,
+    subtitle: idDashboard.quickActions.addVolunteerSubtitle,
     iconName: "users",
     href: "/admin/volunteer",
   },
@@ -171,25 +227,25 @@ export interface ChartPoint {
 
 export const DASHBOARD_METRICS: DashboardMetric[] = [
   {
-    title: "Food Rescue",
+    title: idDashboard.impactStats.foodRescueTitle,
     value: "372",
-    unit: "Aksi",
+    unit: idDashboard.impactStats.foodRescueUnit,
     trend: "+18 aksi bulan ini",
     illustration: "fast-food",
     isPrimary: true,
   },
   {
-    title: "Makanan Diselamatkan",
+    title: idDashboard.impactStats.foodSavedTitle,
     value: "3.077",
-    unit: "Kg",
+    unit: idDashboard.impactStats.foodSavedUnit,
     trend: "+624 Kg bulan ini",
     illustration: "organic-food",
     isPrimary: false,
   },
   {
-    title: "Total Heroes",
+    title: idDashboard.impactStats.totalHeroesTitle,
     value: "14.933",
-    unit: "Orang",
+    unit: idDashboard.impactStats.totalHeroesUnit,
     trend: "+3.020 orang bulan ini",
     illustration: "charity-heroes",
     isPrimary: false,
@@ -206,12 +262,12 @@ export const HEROES_CHART_DATA: ChartPoint[] = [
 ];
 
 export const FOOD_CHART_DATA: ChartPoint[] = [
-  { month: "Jun", value: 350, label: "350 Kg" },
-  { month: "Jul", value: 410, label: "410 Kg" },
-  { month: "Agu", value: 390, label: "390 Kg" },
-  { month: "Sep", value: 480, label: "480 Kg" },
-  { month: "Okt", value: 540, label: "540 Kg" },
-  { month: "Nov", value: 624, label: "624 Kg" },
+  { month: "Jun", value: 350, label: `350 ${idDashboard.charts.unitKg}` },
+  { month: "Jul", value: 410, label: `410 ${idDashboard.charts.unitKg}` },
+  { month: "Agu", value: 390, label: `390 ${idDashboard.charts.unitKg}` },
+  { month: "Sep", value: 480, label: `480 ${idDashboard.charts.unitKg}` },
+  { month: "Okt", value: 540, label: `540 ${idDashboard.charts.unitKg}` },
+  { month: "Nov", value: 624, label: `624 ${idDashboard.charts.unitKg}` },
 ];
 
 export const RECENT_ACTIVITIES: ActivityItem[] = [

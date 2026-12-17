@@ -1,13 +1,17 @@
 import charityFamilyIllustration from "#/assets/illustrations/charity-family.svg";
 import foodSupplementsIllustration from "#/assets/illustrations/food-supplements.svg";
 import lunchBoxIllustration from "#/assets/illustrations/lunch-box.svg";
+import { idReimburse } from "#/locales";
 import { formatRupiah } from "./reimburse-data";
 import type {
   ReimburseHistoryItem,
   ReimburseHistoryStatus,
   ReimburseTransferProof,
 } from "./reimburse-data";
-import type { SanitizedReimbursementRecord } from "#/services/reimburseService";
+import type {
+  ReimbursementStatsRecord,
+  SanitizedReimbursementRecord,
+} from "#/services/reimburseService";
 import { formatReimburseDate } from "#/services/reimburseService";
 
 export type ReimburseDataRole = "super_admin" | "core" | "bendahara" | "staff";
@@ -17,6 +21,7 @@ export type ReimburseDataStatusFilter =
 
 export interface ReimburseDataItem extends ReimburseHistoryItem {
   applicantName: string;
+  applicantEmail?: string;
   applicantAvatarSrc?: string;
   isNewlyCompleted?: boolean;
 }
@@ -64,6 +69,56 @@ export function canCancelReimburseByRole(role: ReimburseDataRole): boolean {
   return role === "super_admin" || role === "core";
 }
 
+// Menyusun 3 kartu statistik halaman Data Reimburse dari GET /api/v1/reimbursements/stats
+export function buildReimburseDataStatsFromApi(
+  apiStats: ReimbursementStatsRecord,
+  pendingCount: number,
+): ReimburseDataStatItem[] {
+  const currentYear = new Date().getFullYear();
+  const averageClaimSubtext =
+    apiStats.total_claims_year > 0
+      ? idReimburse.data.stats.averageClaimSubtext(
+          formatRupiah(apiStats.avg_amount_per_claim),
+        )
+      : idReimburse.data.stats.noClaims;
+
+  return [
+    {
+      id: "pending",
+      title: idReimburse.data.stats.pendingTitle,
+      value: formatRupiah(apiStats.pending_amount),
+      subtext: idReimburse.data.stats.pendingSubtext(pendingCount),
+      illustrationSrc: charityFamilyIllustration,
+      illustrationAlt: idReimburse.data.stats.pendingAlt,
+      iconKey: "clock",
+      styleVariant: "brand",
+    },
+    {
+      id: "disbursed",
+      title: idReimburse.data.stats.disbursedTitle,
+      value: formatRupiah(apiStats.disbursed_this_month),
+      subtext: idReimburse.data.stats.disbursedSubtext(
+        apiStats.completed_count_this_month,
+      ),
+      illustrationSrc: lunchBoxIllustration,
+      illustrationAlt: idReimburse.data.stats.disbursedAlt,
+      iconKey: "check",
+      styleVariant: "default",
+    },
+    {
+      id: "total-claims",
+      title: idReimburse.data.stats.totalClaimsYearTitle(currentYear),
+      value: String(apiStats.total_claims_year),
+      unit: idReimburse.data.stats.totalClaimsUnit,
+      subtext: averageClaimSubtext,
+      illustrationSrc: foodSupplementsIllustration,
+      illustrationAlt: idReimburse.data.stats.totalClaimsAlt(currentYear),
+      iconKey: "wallet",
+      styleVariant: "default",
+    },
+  ];
+}
+
 // Menghitung 3 kartu ringkasan statistik halaman Data Reimburse berdasarkan data produksi riil
 export function buildReimburseDataStats(
   items: readonly ReimburseDataItem[],
@@ -86,38 +141,42 @@ export function buildReimburseDataStats(
 
   const averageClaimSubtext =
     totalClaimsCount > 0
-      ? `Rata-rata ${formatRupiah((pendingAmount + completedAmount) / totalClaimsCount)} per klaim`
-      : "Belum ada klaim";
+      ? idReimburse.data.stats.averageClaimSubtext(
+          formatRupiah((pendingAmount + completedAmount) / totalClaimsCount),
+        )
+      : idReimburse.data.stats.noClaims;
+
+  const currentYear = new Date().getFullYear();
 
   return [
     {
       id: "pending",
-      title: "Menunggu Diproses",
+      title: idReimburse.data.stats.pendingTitle,
       value: formatRupiah(pendingAmount),
-      subtext: `${pendingItems.length} pengajuan perlu dicek`,
+      subtext: idReimburse.data.stats.pendingSubtext(pendingItems.length),
       illustrationSrc: charityFamilyIllustration,
-      illustrationAlt: "Ilustrasi pengajuan reimburse menunggu diproses",
+      illustrationAlt: idReimburse.data.stats.pendingAlt,
       iconKey: "clock",
       styleVariant: "brand",
     },
     {
       id: "disbursed",
-      title: "Dicairkan Bulan Ini",
+      title: idReimburse.data.stats.disbursedTitle,
       value: formatRupiah(totalDisbursedMonth),
-      subtext: `${totalDisbursedCount} pengajuan selesai`,
+      subtext: idReimburse.data.stats.disbursedSubtext(totalDisbursedCount),
       illustrationSrc: lunchBoxIllustration,
-      illustrationAlt: "Ilustrasi reimburse yang sudah dicairkan",
+      illustrationAlt: idReimburse.data.stats.disbursedAlt,
       iconKey: "check",
       styleVariant: "default",
     },
     {
       id: "total-claims",
-      title: `Total Pengajuan ${new Date().getFullYear()}`,
+      title: idReimburse.data.stats.totalClaimsYearTitle(currentYear),
       value: String(totalClaimsCount),
-      unit: "Klaim",
+      unit: idReimburse.data.stats.totalClaimsUnit,
       subtext: averageClaimSubtext,
       illustrationSrc: foodSupplementsIllustration,
-      illustrationAlt: `Ilustrasi total pengajuan reimburse ${new Date().getFullYear()}`,
+      illustrationAlt: idReimburse.data.stats.totalClaimsAlt(currentYear),
       iconKey: "wallet",
       styleVariant: "default",
     },
@@ -140,22 +199,22 @@ export function buildReimburseStatusFilterOptions(
   return [
     {
       value: "all",
-      label: "Semua",
+      label: idReimburse.data.filters.all,
       count: totalCount,
     },
     {
       value: "proses",
-      label: "Menunggu Diproses",
+      label: idReimburse.data.filters.pending,
       count: pendingCount,
     },
     {
       value: "selesai",
-      label: "Selesai",
+      label: idReimburse.data.filters.completed,
       count: completedCount,
     },
     {
       value: "ditolak",
-      label: "Ditolak",
+      label: idReimburse.data.filters.rejected,
       count: rejectedCount,
     },
   ];
@@ -197,17 +256,29 @@ export function mapReimbursementToDataItem(
           fileSize: "420 KB",
           fileType: "image",
           transferredAtLabel: formatReimburseDate(record.paid_at),
-          transferredBy: record.paid_by
-            ? `Bendahara (${record.paid_by.slice(0, 8)})`
-            : "Bendahara BBJ",
-          referenceNumber: `TRF-BBJ-${record.id.slice(0, 8).toUpperCase()}`,
+          transferredBy:
+            record.paid_by_name ??
+            (record.paid_by
+              ? `Bendahara (${record.paid_by.slice(0, 8)})`
+              : idReimburse.dialogs.transferProofDefaultProcessor),
+          referenceNumber: record.reference_number || "-",
         }
       : undefined;
 
+  const resolvedAvatar =
+    applicantAvatarSrc ??
+    (record.applicant_avatar && record.applicant_avatar.startsWith("http")
+      ? record.applicant_avatar
+      : undefined);
+
   return {
     id: record.id,
-    applicantName: applicantName ?? `Staf (${record.user_id.slice(0, 8)})`,
-    applicantAvatarSrc,
+    applicantName:
+      record.applicant_name ??
+      applicantName ??
+      `Staf (${record.user_id.slice(0, 8)})`,
+    applicantEmail: record.applicant_email,
+    applicantAvatarSrc: resolvedAvatar,
     method: record.method,
     destinationNumber: record.target,
     dateLabel: record.submittedDate,

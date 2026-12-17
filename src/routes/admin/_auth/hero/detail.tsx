@@ -5,7 +5,6 @@ import { z } from "zod";
 import {
   HERO_DETAIL_DEFAULT_PER_PAGE,
   HeroDetailHistoryTable,
-  HeroDetailSkeleton,
   HeroDetailStats,
   HeroFormDialog,
   buildHeroDetailStats,
@@ -27,6 +26,7 @@ import { Button } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { getHeroAvatarSrc } from "#/lib/avatars";
 import { cn } from "#/lib/utils";
+import { idHero } from "#/locales/id/hero";
 import { useAdminLayout } from "#/routes/admin/_auth";
 
 // Skema validasi parameter query URL untuk halaman detail hero
@@ -92,16 +92,6 @@ function HeroDetailPage() {
     setDetail(getHeroDetailById(effectiveId, state));
   }, [effectiveId, state]);
 
-  // Simulasi loading skeleton selama 3 detik setiap membuka/berganti hero
-  const [isLoading, setIsLoading] = React.useState(true);
-  React.useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [effectiveId, state]);
-
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = React.useState(false);
 
@@ -111,7 +101,7 @@ function HeroDetailPage() {
 
     setHeaderOverride({
       title: detail.name,
-      subtitle: `Hero sejak ${detail.joinedLongLabel}`,
+      subtitle: idHero.detail.subtitleJoined(detail.joinedLongLabel),
       avatar: {
         src: getHeroAvatarSrc({
           id: detail.id,
@@ -122,7 +112,7 @@ function HeroDetailPage() {
         shape: "circle",
       },
       onBack: () => navigate({ to: "/admin/hero" }),
-      backLabel: "Kembali",
+      backLabel: idHero.detail.backLabel,
     });
 
     return () => setHeaderOverride(null);
@@ -265,14 +255,10 @@ function HeroDetailPage() {
       status: values.isBlocked ? "diblokir" : "aktif",
     }));
 
-    toast.success(`Profil ${values.name} berhasil diperbarui.`);
+    toast.success(idHero.list.toasts.updateSuccess(values.name));
     setIsSubmittingEdit(false);
     setIsEditOpen(false);
   };
-
-  if (isLoading) {
-    return <HeroDetailSkeleton />;
-  }
 
   const firstName = detail.name.trim().split(/\s+/)[0] || detail.name;
   const isBlocked = detail.status === "diblokir";
@@ -287,7 +273,9 @@ function HeroDetailPage() {
             styleVariant="soft"
             dot
           >
-            {isBlocked ? "Diblokir" : "Aktif"}
+            {isBlocked
+              ? idHero.list.table.statusBlocked
+              : idHero.list.table.statusActive}
           </Badge>
 
           <div className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-800">
@@ -309,7 +297,7 @@ function HeroDetailPage() {
 
           <div className="inline-flex items-center gap-1.5 text-sm text-neutral-500">
             <Calendar className="size-4 text-neutral-500 shrink-0" />
-            <span>Bergabung {detail.joinedShortLabel}</span>
+            <span>{idHero.detail.joinedLabel(detail.joinedShortLabel)}</span>
           </div>
         </div>
 
@@ -319,7 +307,7 @@ function HeroDetailPage() {
           leftIcon={<Pencil className="size-4" />}
           onClick={() => setIsEditOpen(true)}
         >
-          Edit Hero
+          {idHero.detail.editButton}
         </Button>
       </div>
 
@@ -327,8 +315,8 @@ function HeroDetailPage() {
       {isBlocked ? (
         <Alert
           tone="warning"
-          title="Hero ini sedang diblokir"
-          description={`${firstName} tidak bisa ditambahkan ke donasi baru. Riwayat pengambilannya tetap tersimpan. Ubah lewat Edit Data jika blokir sudah tidak diperlukan.`}
+          title={idHero.detail.blockedAlert.title}
+          description={idHero.detail.blockedAlert.description(firstName)}
         />
       ) : null}
 

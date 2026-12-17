@@ -15,6 +15,9 @@ export interface AuthUser {
   email: string;
   name: string;
   phone_number: string;
+  bio?: string | null;
+  address?: string | null;
+  profile_pic?: string | null;
   is_active: boolean;
   is_staff: boolean;
   role?: "super" | "core" | "staff" | string;
@@ -22,6 +25,19 @@ export interface AuthUser {
   division_name?: string;
   is_hero: boolean;
   email_verified_at?: string | null;
+  joinedDate?: string;
+}
+
+export interface RawUserProfileRecord extends AuthUser {
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UpdateMyProfilePayload {
+  name?: string;
+  phone_number?: string | null;
+  bio?: string | null;
+  address?: string | null;
 }
 
 export interface LoginPayload {
@@ -246,11 +262,108 @@ export const getAuthSession = createServerFn({ method: "GET" }).handler(
   },
 );
 
+function formatProfileJoinedDate(isoString?: string): string {
+  if (!isoString) return "-";
+  try {
+    const date = new Date(isoString);
+    if (isNaN(date.getTime())) return "-";
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(date);
+  } catch {
+    return "-";
+  }
+}
+
+function sanitizeUserProfile(raw: RawUserProfileRecord): AuthUser {
+  const { created_at, updated_at: _updated, ...sanitized } = raw;
+  return {
+    ...sanitized,
+    joinedDate: formatProfileJoinedDate(created_at),
+  };
+}
+
+// Mengambil profil pengguna terautentikasi saat ini dari API /v1/users/me
+export const getMyProfile = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AuthUser | null> => {
+    try {
+      const response = await api.get<{
+        status: string;
+        message: string;
+        data: RawUserProfileRecord;
+      }>("/v1/users/me");
+
+      const sanitized = sanitizeUserProfile(response.data.data);
+      setCookie("user", JSON.stringify(sanitized), {
+        httpOnly: false,
+        secure: env.VITE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+
+      return sanitized;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+);
+
+// Memperbarui profil dasar pengguna login via PATCH /v1/users/me
+export const updateMyProfile = createServerFn({ method: "POST" })
+  .validator((payload: UpdateMyProfilePayload) => payload)
+  .handler(async ({ data }): Promise<AuthUser> => {
+    try {
+      const response = await api.patch<{
+        status: string;
+        message: string;
+        data: RawUserProfileRecord;
+      }>("/v1/users/me", data);
+
+      const sanitized = sanitizeUserProfile(response.data.data);
+      setCookie("user", JSON.stringify(sanitized), {
+        httpOnly: false,
+        secure: env.VITE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+
+      return sanitized;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  });
+
 // Mengambil profil pengguna terautentikasi saat ini
 export const getUserProfile = createServerFn({ method: "GET" }).handler(
   async (): Promise<AuthUser | null> => {
     const session = await getAuthSession();
-    return session.user;
+    if (!session.isAuthenticated || !session.user) {
+      return null;
+    }
+
+    try {
+      const response = await api.get<{
+        status: string;
+        message: string;
+        data: RawUserProfileRecord;
+      }>("/v1/users/me");
+
+      const sanitized = sanitizeUserProfile(response.data.data);
+      setCookie("user", JSON.stringify(sanitized), {
+        httpOnly: false,
+        secure: env.VITE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+      return sanitized;
+    } catch {
+      return session.user;
+    }
   },
 );
 

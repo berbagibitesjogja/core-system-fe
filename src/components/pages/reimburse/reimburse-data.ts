@@ -1,3 +1,4 @@
+import { idReimburse } from "#/locales";
 import type { SanitizedReimbursementRecord } from "#/services/reimburseService";
 import { formatReimburseDate } from "#/services/reimburseService";
 
@@ -90,23 +91,23 @@ export const REIMBURSE_ANALYZE_COMPLETE_HOLD_MS = 250;
 export const reimburseDestinationFields: readonly ReimburseTextFieldConfig[] = [
   {
     id: "paymentMethod",
-    label: "Metode Pembayaran",
-    placeholder: "Contoh: BCA/BNI/ShopeePay/GoPay",
+    label: idReimburse.request.form.paymentMethodLabel,
+    placeholder: idReimburse.request.form.paymentMethodPlaceholder,
   },
   {
     id: "destinationNumber",
-    label: "Nomor Tujuan",
-    placeholder: "Contoh: 08912134452/1110003333",
-    helperText: "No. rekening atau no. e-wallet.",
+    label: idReimburse.request.form.destinationNumberLabel,
+    placeholder: idReimburse.request.form.destinationNumberPlaceholder,
+    helperText: idReimburse.request.form.destinationNumberHelper,
   },
 ];
 
 // Konfigurasi field catatan wajib
 export const reimburseNoteField: ReimburseTextFieldConfig = {
   id: "note",
-  label: "Catatan (Wajib)",
-  placeholder: "Contoh: Pemesanan GoCar untuk aksi 10 Sept 2026 Hotel IT",
-  helperText: "Tulis keperluan, tanggal, dan kegiatan terkait.",
+  label: idReimburse.request.form.noteLabel,
+  placeholder: idReimburse.request.form.notePlaceholder,
+  helperText: idReimburse.request.form.noteHelper,
 };
 
 // Pesan error terpusat sesuai status backend (422 & 504)
@@ -116,20 +117,18 @@ export const REIMBURSE_ALERTS: Record<
 > = {
   422: {
     code: 422,
-    title: "Berkas ditolak",
-    description:
-      "Sistem tidak menemukan invoice sah atau nominal pembayaran di berkas ini. Unggah struk transaksi yang jelas, lalu ajukan lagi.",
+    title: idReimburse.request.alerts.fileRejectedTitle,
+    description: idReimburse.request.alerts.fileRejectedDescription,
   },
   504: {
     code: 504,
-    title: "Layanan analisis invoice sedang sibuk",
-    description:
-      "Data kamu belum terkirim dan tetap tersimpan di form. Coba ajukan lagi dalam beberapa saat.",
+    title: idReimburse.request.alerts.serverBusyTitle,
+    description: idReimburse.request.alerts.serverBusyDescription,
   },
 };
 
 export const REIMBURSE_FILE_REJECTED_MESSAGE =
-  "Bukan invoice sah atau tidak memuat nominal. Unggah struk yang jelas.";
+  idReimburse.request.alerts.fileRejectedFallback;
 
 export const REIMBURSE_SAMPLE_FORM_VALUES: Omit<
   ReimburseRequestFormValues,
@@ -433,8 +432,10 @@ export function mapReimbursementToHistoryItem(
           fileSize: "420 KB",
           fileType: "image",
           transferredAtLabel: formatReimburseDate(record.paid_at),
-          transferredBy: "Bendahara BBJ",
-          referenceNumber: `TRF-BBJ-${record.id.slice(0, 8).toUpperCase()}`,
+          transferredBy:
+            record.paid_by_name ||
+            idReimburse.dialogs.transferProofDefaultProcessor,
+          referenceNumber: record.reference_number || "-",
         }
       : undefined;
 

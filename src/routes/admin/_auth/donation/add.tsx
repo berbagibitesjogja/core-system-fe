@@ -13,7 +13,7 @@ import type {
   DonationFormData,
   SponsorOption,
 } from "#/components/pages/donation";
-import { idDonation } from "#/locales";
+import { idDonation, idPartner } from "#/locales";
 import { useAdminLayout } from "#/routes/admin/_auth";
 import { getBeneficiaries } from "#/services/beneficiaryService";
 import {
@@ -66,7 +66,10 @@ function DonationAddPage() {
       id: s.id,
       name: s.name,
       initials: getInitials(s.name),
-      category: s.variant === "company" ? "Perusahaan" : "Individu",
+      category:
+        s.variant === "company"
+          ? idPartner.list.filterOptions.company
+          : idPartner.list.filterOptions.individual,
     }));
   }, [sponsorsQuery.data]);
 
@@ -95,10 +98,10 @@ function DonationAddPage() {
     if (!setHeaderOverride) return;
 
     setHeaderOverride({
-      title: "Tambah Donasi",
-      subtitle: "Buat aksi food rescue baru",
+      title: idDonation.add.title,
+      subtitle: idDonation.add.subtitle,
       onBack: handleBackTrigger,
-      backLabel: "Kembali",
+      backLabel: idDonation.add.backLabel,
     });
 
     return () => setHeaderOverride(null);
@@ -116,7 +119,7 @@ function DonationAddPage() {
       const sponsorId = matchedSponsor?.id || (sponsorOptions[0]?.id ?? "");
 
       if (!sponsorId) {
-        toast.error("Silakan pilih mitra donatur yang valid.");
+        toast.error(idDonation.add.toasts.invalidDonor);
         setIsSubmitting(false);
         return;
       }

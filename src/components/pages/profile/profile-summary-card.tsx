@@ -1,8 +1,9 @@
-import { Calendar, FileText, MessageCircle } from "lucide-react";
+import { Calendar, FileText, MapPin, MessageCircle } from "lucide-react";
 import reimburseHeaderTrailSvg from "#/assets/illustrations/reimburse-header-trail.svg";
 import { Avatar } from "#/components/ui/avatar";
 import { Badge } from "#/components/ui/badge";
 import { cn } from "#/lib/utils";
+import { idProfile } from "#/locales/id/profile";
 import { PROFILE_ROLE_META, formatWhatsAppHref } from "./profile-data";
 import type { UserProfileRecord } from "./profile-data";
 
@@ -54,7 +55,7 @@ export function ProfileSummaryCard({
   const contactRows: readonly ContactInfoRowConfig[] = [
     {
       id: "email",
-      label: "Email",
+      label: idProfile.summaryCard.emailLabel,
       value: profile.email,
       icon: FileText,
     },
@@ -66,8 +67,14 @@ export function ProfileSummaryCard({
       isHighlight: true,
     },
     {
+      id: "address",
+      label: idProfile.summaryCard.addressLabel,
+      value: profile.address?.trim() || idProfile.summaryCard.emptyValue,
+      icon: MapPin,
+    },
+    {
       id: "joined",
-      label: "Bergabung",
+      label: idProfile.summaryCard.joinedLabel,
       value: profile.joinedAtLabel,
       icon: Calendar,
     },
@@ -75,7 +82,7 @@ export function ProfileSummaryCard({
 
   return (
     <aside
-      aria-label="Ringkasan Profil"
+      aria-label={idProfile.summaryCard.cardAriaLabel}
       className={cn(
         "w-full lg:w-[340px] shrink-0 rounded-lg border border-neutral-200 bg-surface overflow-hidden shadow-xs",
         className,
@@ -125,12 +132,18 @@ export function ProfileSummaryCard({
           ))}
         </div>
 
+        {profile.bio?.trim() && (
+          <p className="text-xs text-neutral-600 text-center leading-relaxed">
+            {profile.bio.trim()}
+          </p>
+        )}
+
         <div className="h-px w-full bg-neutral-200" aria-hidden="true" />
 
         {/* Bagian Informasi Kontak */}
         <div className="w-full flex flex-col gap-4 items-start">
           <h3 className="font-sans text-base font-semibold leading-6 text-neutral-900">
-            Informasi Kontak
+            {idProfile.summaryCard.contactSectionTitle}
           </h3>
 
           {contactRows.map((row) => {

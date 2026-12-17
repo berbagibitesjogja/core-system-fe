@@ -3,6 +3,7 @@ import { MapPin, MessageCircle } from "lucide-react";
 import { EntityIdentity } from "#/components/shared/entity-identity";
 import { Badge } from "#/components/ui/badge";
 import { getPartnerAvatarSrc } from "#/lib/avatars";
+import { idPartner } from "#/locales";
 import { formatPartnerNumber } from "./partner-data";
 import { buildPartnerProfileContactItems } from "./partner-detail-data";
 import type {
@@ -37,17 +38,17 @@ export function PartnerDetailProfileCard({
 
   const identitySubtitle =
     detail.totalActions === 0
-      ? "Baru didaftarkan"
-      : `${detail.type} · ${formatPartnerNumber(detail.totalActions)} aksi`;
+      ? idPartner.detail.justRegistered
+      : `${detail.type} · ${formatPartnerNumber(detail.totalActions)} ${idPartner.detail.actionsUnit}`;
 
   return (
     <aside
-      aria-label="Profil Donatur"
+      aria-label={idPartner.detail.profileTitle}
       className="w-full xl:w-[380px] shrink-0 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs flex flex-col gap-4"
     >
       {/* Judul Kartu */}
       <h2 className="font-heading text-lg font-semibold leading-6 text-neutral-900">
-        Profil Donatur
+        {idPartner.detail.profileTitle}
       </h2>
 
       {/* Identitas Utama Donatur */}
@@ -66,7 +67,7 @@ export function PartnerDetailProfileCard({
                   styleVariant="soft"
                   className="text-[11px] leading-none px-1.5 py-0 h-5 font-normal"
                 >
-                  Tersembunyi dari Publik
+                  {idPartner.detail.hiddenBadge}
                 </Badge>
               )}
               {detail.hide_donations && (
@@ -75,7 +76,7 @@ export function PartnerDetailProfileCard({
                   styleVariant="soft"
                   className="text-[11px] leading-none px-1.5 py-0 h-5 font-normal"
                 >
-                  Donasi Privat
+                  {idPartner.detail.privateDonationBadge}
                 </Badge>
               )}
             </>
@@ -117,6 +118,72 @@ export function PartnerDetailProfileCard({
             </div>
           );
         })}
+      </div>
+
+      {/* Ringkasan Status Donasi, Volume Minuman & Jenis Makanan */}
+      <div className="border-t border-neutral-100 pt-4 flex flex-col gap-3">
+        <p className="font-sans text-xs font-semibold text-neutral-700">
+          {idPartner.detail.statsBreakdownTitle}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            {
+              id: "completed",
+              label: idPartner.detail.completedActionsLabel,
+              count: detail.completedDonations ?? 0,
+              tone: "success" as const,
+            },
+            {
+              id: "active",
+              label: idPartner.detail.activeActionsLabel,
+              count: detail.activeDonations ?? 0,
+              tone: "brand" as const,
+            },
+            {
+              id: "cancelled",
+              label: idPartner.detail.cancelledActionsLabel,
+              count: detail.cancelledDonations ?? 0,
+              tone: "neutral" as const,
+            },
+          ].map((statusItem) => (
+            <Badge
+              key={statusItem.id}
+              tone={statusItem.tone}
+              styleVariant="soft"
+              className="text-xs px-2 py-0.5"
+            >
+              {statusItem.label}: {formatPartnerNumber(statusItem.count)}
+            </Badge>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          {[
+            {
+              id: "volume",
+              label: idPartner.detail.volumeLabel,
+              value: `${formatPartnerNumber(detail.totalVolumeLiters ?? 0)} ${idPartner.detail.volumeUnit}`,
+            },
+            {
+              id: "food-items",
+              label: idPartner.detail.foodItemsLabel,
+              value: `${formatPartnerNumber(detail.totalFoodItems ?? 0)} ${idPartner.detail.foodItemsUnit}`,
+            },
+          ].map((metric) => (
+            <div
+              key={metric.id}
+              className="rounded-xl border border-neutral-100 bg-neutral-50 px-3 py-2"
+            >
+              <p className="font-sans text-[11px] font-medium text-neutral-500">
+                {metric.label}
+              </p>
+              <p className="font-sans text-sm font-semibold text-neutral-900 tabular-nums">
+                {metric.value}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </aside>
   );

@@ -2,8 +2,10 @@ import * as React from "react";
 import { FileUpload } from "#/components/shared/file-upload";
 import { Avatar } from "#/components/ui/avatar";
 import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
 import { getPresetAvatarSrc } from "#/lib/avatars";
 import { cn } from "#/lib/utils";
+import { idReimburse } from "#/locales";
 import {
   detectUploadedFileType,
   formatFileSize,
@@ -21,7 +23,7 @@ import type { ReimburseDataItem } from "./reimburse-management-data";
 export interface ReimburseConfirmPaidDialogProps {
   item: ReimburseDataItem | null;
   onClose: () => void;
-  onConfirm: (proof?: ReimburseTransferProof) => void;
+  onConfirm: (proof?: ReimburseTransferProof, referenceNumber?: string) => void;
 }
 
 const ACCEPTED_FILE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".pdf"];
@@ -35,6 +37,7 @@ export function ReimburseConfirmPaidDialog({
   const [uploadedFile, setUploadedFile] =
     React.useState<ReimburseUploadedFileMeta | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [referenceNumber, setReferenceNumber] = React.useState("");
   const previewUrlRef = React.useRef<string | null>(null);
 
   const clearPreviewUrl = React.useCallback(() => {
@@ -47,6 +50,7 @@ export function ReimburseConfirmPaidDialog({
   React.useEffect(() => {
     setUploadedFile(null);
     setUploadError(null);
+    setReferenceNumber("");
     clearPreviewUrl();
   }, [item, clearPreviewUrl]);
 
@@ -69,15 +73,19 @@ export function ReimburseConfirmPaidDialog({
   if (!item) return null;
 
   const summaryRows = [
-    { id: "applicant", label: "Pemohon", value: item.applicantName },
+    {
+      id: "applicant",
+      label: idReimburse.dialogs.confirmApplicantLabel,
+      value: item.applicantName,
+    },
     {
       id: "destination",
-      label: "Tujuan Transfer",
+      label: idReimburse.dialogs.confirmDestinationLabel,
       value: `${item.method} · ${item.destinationNumber}`,
     },
     {
       id: "amount",
-      label: "Nominal",
+      label: idReimburse.dialogs.confirmAmountLabel,
       value: formatRupiah(item.amount),
       emphasize: true,
     },
@@ -115,21 +123,22 @@ export function ReimburseConfirmPaidDialog({
   };
 
   const handleConfirm = () => {
+    const trimmedRef = referenceNumber.trim() || undefined;
     const proof: ReimburseTransferProof | undefined = uploadedFile
       ? {
           fileName: uploadedFile.name,
           fileSize: uploadedFile.sizeLabel,
           fileType: uploadedFile.fileType,
           filePreviewUrl: uploadedFile.previewUrl,
-          transferredAtLabel: "Baru saja dicatat",
-          transferredBy: "Bendahara BBJ",
-          referenceNumber: `TRF-BBJ-${item.id.toUpperCase()}`,
+          transferredAtLabel: idReimburse.dialogs.transferProofJustRecorded,
+          transferredBy: idReimburse.dialogs.transferProofDefaultProcessor,
+          referenceNumber: trimmedRef ?? "-",
         }
       : undefined;
 
     // Preview URL dipindahkan ke item tabel bila tersedia agar tetap dapat dilihat
     previewUrlRef.current = null;
-    onConfirm(proof);
+    onConfirm(proof, trimmedRef);
   };
 
   return (
@@ -150,11 +159,10 @@ export function ReimburseConfirmPaidDialog({
             id="modal-confirm-paid-title"
             className="font-heading-h3 text-xl font-bold leading-tight text-neutral-900"
           >
-            Tandai sudah dibayar?
+            {idReimburse.dialogs.confirmPaidTitle}
           </h3>
           <p className="font-body-m text-sm leading-relaxed text-neutral-600">
-            Pastikan dana reimburse telah ditransfer ke rekening atau e-wallet
-            tujuan sebelum menandai pengajuan ini selesai.
+            {idReimburse.dialogs.confirmPaidDescription}
           </p>
         </div>
 
@@ -199,9 +207,18 @@ export function ReimburseConfirmPaidDialog({
           ))}
         </div>
 
+        {/* Nomor Referensi Transfer Opsional */}
+        <Input
+          id="confirm-paid-reference-number"
+          label={idReimburse.dialogs.confirmPaidReferenceLabel}
+          placeholder={idReimburse.dialogs.confirmPaidReferencePlaceholder}
+          value={referenceNumber}
+          onChange={(e) => setReferenceNumber(e.target.value)}
+        />
+
         {/* Unggah bukti transfer opsional */}
         <FileUpload
-          label="Bukti Transfer (Opsional)"
+          label={idReimburse.dialogs.confirmPaidProofLabel}
           description={REIMBURSE_UPLOAD_DEFAULT_DESC}
           accept=".jpg,.jpeg,.png,.pdf"
           state={uploadError ? "error" : uploadedFile ? "uploaded" : "default"}
@@ -215,7 +232,7 @@ export function ReimburseConfirmPaidDialog({
 
         <div className="flex items-center justify-end gap-3 pt-1">
           <Button type="button" variant="secondary" size="md" onClick={onClose}>
-            Kembali
+            {idReimburse.dialogs.confirmPaidBackButton}
           </Button>
           <Button
             type="button"
@@ -224,7 +241,7 @@ export function ReimburseConfirmPaidDialog({
             onClick={handleConfirm}
             className="shadow-pop-xs"
           >
-            Konfirmasi Selesai
+            {idReimburse.dialogs.confirmPaidSubmitButton}
           </Button>
         </div>
       </div>

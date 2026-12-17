@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { api } from "./api";
 import { handleApiError } from "./errorService";
+import { idDonation, idShared } from "#/locales";
 import type {
   DonationItem,
   DonationProgram,
@@ -110,6 +111,15 @@ export type SanitizedFoodItemRecord = Omit<
 >;
 
 // Respon envelopes
+export interface GlobalDonationStatsRecord {
+  total_donations_completed: number;
+  total_sponsors_active: number;
+  total_beneficiaries_served: number;
+  total_weight_kg: number;
+  total_volume_liters: number;
+  total_portions: number;
+}
+
 export interface DonationListResponse {
   status: string;
   message: string;
@@ -215,6 +225,22 @@ function sanitizeFoodItem(record: RawFoodItemRecord): SanitizedFoodItemRecord {
 // Server Functions: Donasi
 // ---------------------------------------------------------------------------
 
+// Mengambil statistik dampak donasi global (GET /api/v1/donations/stats)
+export const getGlobalDonationStats = createServerFn({ method: "GET" }).handler(
+  async () => {
+    try {
+      const response = await api.get<{
+        status: string;
+        message: string;
+        data: GlobalDonationStatsRecord;
+      }>("/v1/donations/stats");
+      return response.data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+);
+
 // Mengambil daftar donasi dengan filter paginasi, status, dan pencarian
 export const getDonations = createServerFn({ method: "GET" })
   .validator(
@@ -223,6 +249,7 @@ export const getDonations = createServerFn({ method: "GET" })
       limit?: number;
       status?: string;
       search?: string;
+      sponsor_id?: string;
     }) => data,
   )
   .handler(async ({ data }): Promise<DonationListResponse> => {
@@ -244,6 +271,7 @@ export const getDonations = createServerFn({ method: "GET" })
           status:
             data.status && data.status !== "all" ? data.status : undefined,
           search: data.search?.trim() || undefined,
+          sponsor_id: data.sponsor_id?.trim() || undefined,
         },
       });
 
@@ -630,30 +658,8 @@ export function getInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-const INDO_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
-const INDO_DAYS = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-];
+const INDO_MONTHS = idShared.monthsShort;
+const INDO_DAYS = idShared.days;
 
 export function parseDonationDate(isoString: string): {
   day: string;
@@ -692,7 +698,7 @@ export function mapDonationToDonationItem(
   record: SanitizedDonationRecord,
 ): DonationItem {
   const parsed = parseDonationDate(record.event_at);
-  const donorName = record.sponsor.name || "Generous Sponsor";
+  const donorName = record.sponsor.name || idDonation.list.defaultDonorName;
 
   // Evaluasi program: Jika sponsor tergolong corporate / CSR
   const isCsr =
@@ -740,7 +746,7 @@ export function mapDonationToDetailRecord(
   attendances: SanitizedHeroAttendanceRecord[] = [],
 ): DonationDetailRecord {
   const parsed = parseDonationDate(record.event_at);
-  const donorName = record.sponsor.name || "Generous Sponsor";
+  const donorName = record.sponsor.name || idDonation.list.defaultDonorName;
 
   const isCsr =
     record.sponsor.hidden ||

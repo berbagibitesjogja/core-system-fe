@@ -6,6 +6,7 @@ import { z } from "zod";
 import { toast } from "#/components/ui/toast";
 import { useUserProfile } from "#/hooks";
 import {
+  buildVolunteerStatsFromApi,
   getDivisionIdByName,
   getVolunteerStats,
   mapDivisionsToOptions,
@@ -21,6 +22,7 @@ import { getDivisions } from "#/services/divisionService";
 import {
   deleteVolunteerStaff,
   getVolunteers,
+  getVolunteerStatsSummary,
   mapStaffToVolunteerRecord,
 } from "#/services/volunteerService";
 import { idVolunteer } from "#/locales";
@@ -63,6 +65,7 @@ function VolunteerPage() {
 
   const getDivisionsFn = useServerFn(getDivisions);
   const getVolunteersFn = useServerFn(getVolunteers);
+  const getVolunteerStatsSummaryFn = useServerFn(getVolunteerStatsSummary);
   const deleteVolunteerStaffFn = useServerFn(deleteVolunteerStaff);
 
   // Mengambil daftar divisi secara dinamis via TanStack Query
@@ -96,10 +99,10 @@ function VolunteerPage() {
       }),
   });
 
-  // Query ikhtisar staf untuk kartu statistik ringkasan riil
-  const allVolunteersQuery = useQuery({
-    queryKey: ["volunteers", "overview"],
-    queryFn: () => getVolunteersFn({ data: { limit: 100 } }),
+  // Query statistik ringkasan staf & relawan dari GET /api/v1/staff/stats
+  const volunteerStatsQuery = useQuery({
+    queryKey: ["volunteer-stats"],
+    queryFn: () => getVolunteerStatsSummaryFn(),
     staleTime: 1000 * 60 * 5,
   });
 
@@ -107,12 +110,6 @@ function VolunteerPage() {
   const volunteers = React.useMemo(
     () => rawStaffList.map(mapStaffToVolunteerRecord),
     [rawStaffList],
-  );
-
-  const allRawStaff = allVolunteersQuery.data?.data ?? rawStaffList;
-  const allVolunteers = React.useMemo(
-    () => allRawStaff.map(mapStaffToVolunteerRecord),
-    [allRawStaff],
   );
 
   const totalCount = volunteersQuery.data?.meta.total ?? volunteers.length;
@@ -127,15 +124,13 @@ function VolunteerPage() {
     React.useState<VolunteerRecord | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
-  // Hitung metrik kartu statistik dari seluruh daftar anggota riil
-  const stats = React.useMemo(
-    () =>
-      getVolunteerStats(
-        allVolunteers,
-        allVolunteersQuery.data?.meta.total ?? totalCount,
-      ),
-    [allVolunteers, allVolunteersQuery.data?.meta.total, totalCount],
-  );
+  // Gunakan metrik agregasi dari /api/v1/staff/stats dengan fallback aman ke data halaman
+  const stats = React.useMemo(() => {
+    if (volunteerStatsQuery.data?.data) {
+      return buildVolunteerStatsFromApi(volunteerStatsQuery.data.data);
+    }
+    return getVolunteerStats(volunteers, totalCount);
+  }, [volunteerStatsQuery.data?.data, volunteers, totalCount]);
 
   const hasActiveFilters = division !== "all" || search.trim().length > 0;
 
@@ -194,7 +189,10 @@ function VolunteerPage() {
     setIsDeleting(true);
     try {
       await deleteVolunteerStaffFn({ data: { id: deleteTarget.id } });
-      await queryClient.invalidateQueries({ queryKey: ["volunteers"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["volunteers"] }),
+        queryClient.invalidateQueries({ queryKey: ["volunteer-stats"] }),
+      ]);
       toast.success(idVolunteer.list.toasts.deleteSuccess(deleteTarget.name));
       handleCloseModals();
     } catch (error) {

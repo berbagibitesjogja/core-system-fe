@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { api } from "./api";
 import { handleApiError } from "./errorService";
+import { idVolunteer } from "#/locales";
 import type { VolunteerRecord } from "#/components/pages/volunteer/volunteer-data";
 
 /**
@@ -80,8 +81,23 @@ export interface CreateStaffInvitationResponse {
 
 export interface UpdateStaffPayload {
   id: string;
+  name?: string;
+  phone_number?: string | null;
   role?: "super" | "core" | "staff";
   division_id?: number;
+}
+
+export interface StaffStatsRecord {
+  total_members: number;
+  pengurus_count: number;
+  relawan_count: number;
+  divisions_count: number;
+}
+
+export interface StaffStatsResponse {
+  status: "success" | "error";
+  message: string;
+  data: StaffStatsRecord;
 }
 
 export interface UpdateStaffResponse {
@@ -164,7 +180,7 @@ export function mapStaffToVolunteerRecord(
     name: staff.name,
     email: staff.email,
     phone: formatStaffPhoneNumber(staff.phone_number),
-    division: staff.division_name || "Volunteer",
+    division: staff.division_name || idVolunteer.list.defaultVolunteerName,
     role: staff.role,
     hasActiveRelations: false,
     joinedDate: staff.joinedDate,
@@ -211,6 +227,21 @@ export const getVolunteers = createServerFn({ method: "GET" })
       throw handleApiError(error);
     }
   });
+
+/**
+ * Server Function: Mengambil ringkasan statistik staf dan relawan
+ * Endpoint: GET /api/v1/staff/stats
+ */
+export const getVolunteerStatsSummary = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  try {
+    const response = await api.get<StaffStatsResponse>("/v1/staff/stats");
+    return response.data;
+  } catch (error) {
+    throw handleApiError(error);
+  }
+});
 
 /**
  * Server Function: Mengambil detail lengkap staf berdasarkan user_id atau "me"

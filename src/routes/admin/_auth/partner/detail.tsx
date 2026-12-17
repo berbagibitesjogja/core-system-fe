@@ -16,11 +16,14 @@ import type { PartnerDonationRecord } from "#/components/pages/partner";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
+import { idPartner } from "#/locales";
 import { useAdminLayout } from "#/routes/admin/_auth";
 import {
   getPartnerDetail,
+  getPartnerStats,
   mapSponsorToPartnerDetailData,
 } from "#/services/partnerService";
+import { getDonations, parseDonationDate } from "#/services/donationService";
 
 // Skema validasi parameter query URL untuk halaman detail partner
 const partnerDetailSearchSchema = z.object({
@@ -67,6 +70,8 @@ function PartnerDetailPage() {
 
   const navigate = useNavigate();
   const getPartnerDetailFn = useServerFn(getPartnerDetail);
+  const getPartnerStatsFn = useServerFn(getPartnerStats);
+  const getDonationsFn = useServerFn(getDonations);
   const adminLayout = useAdminLayout();
   const setHeaderOverride = adminLayout?.setHeaderOverride;
 
@@ -82,27 +87,78 @@ function PartnerDetailPage() {
     enabled: Boolean(trimmedId),
   });
 
+  // Mengambil statistik dampak mitra dari GET /api/v1/sponsors/:id/stats
+  const partnerStatsQuery = useQuery({
+    queryKey: ["partner-stats", trimmedId],
+    queryFn: async () => {
+      if (!trimmedId) return null;
+      return getPartnerStatsFn({ data: { id: trimmedId } });
+    },
+    enabled: Boolean(trimmedId),
+  });
+
+  // Mengambil riwayat donasi mitra dari GET /api/v1/donations?sponsor_id=...
+  const partnerDonationsQuery = useQuery({
+    queryKey: ["partner-donations", trimmedId, { page, per_page }],
+    queryFn: async () => {
+      if (!trimmedId) return null;
+      return getDonationsFn({
+        data: { sponsor_id: trimmedId, page, limit: per_page },
+      });
+    },
+    enabled: Boolean(trimmedId),
+  });
+
   React.useEffect(() => {
     if (!trimmedId) {
-      toast.error("ID mitra donatur tidak ditemukan.");
+      toast.error(idPartner.detail.notFoundIdToast);
       navigate({ to: "/admin/partner" });
     }
   }, [trimmedId, navigate]);
 
   React.useEffect(() => {
     if (partnerQuery.isError) {
-      toast.error("Data mitra donatur tidak ditemukan.");
+      toast.error(idPartner.detail.notFoundDataToast);
       navigate({ to: "/admin/partner" });
     }
   }, [partnerQuery.isError, navigate]);
 
+  const mappedDonations = React.useMemo<PartnerDonationRecord[]>(() => {
+    const rawList = partnerDonationsQuery.data?.data ?? [];
+    return rawList.map((d) => {
+      const parsed = parseDonationDate(d.event_at);
+      const totalKg = d.foods.reduce((sum, f) => {
+        if (f.unit === "kg") return sum + f.quantity;
+        if (f.unit === "g") return sum + f.quantity / 1000;
+        return sum;
+      }, 0);
+      return {
+        id: d.id,
+        donationId: d.id,
+        dateIso: parsed.isoDateOnly,
+        dateLabel: parsed.dateStr,
+        dayLabel: parsed.day,
+        quotaCount: d.quota,
+        foodKg: Math.round(totalKg * 10) / 10,
+      };
+    });
+  }, [partnerDonationsQuery.data]);
+
   const detail = React.useMemo(() => {
     const apiRecord = partnerQuery.data?.data;
     if (apiRecord) {
-      return mapSponsorToPartnerDetailData(apiRecord);
+      const statsData =
+        partnerStatsQuery.data && "data" in partnerStatsQuery.data
+          ? partnerStatsQuery.data.data
+          : undefined;
+      return mapSponsorToPartnerDetailData(
+        apiRecord,
+        statsData,
+        mappedDonations,
+      );
     }
     return null;
-  }, [partnerQuery.data]);
+  }, [partnerQuery.data, partnerStatsQuery.data, mappedDonations]);
 
   const isLoading = partnerQuery.isLoading || !detail;
 
@@ -114,7 +170,7 @@ function PartnerDetailPage() {
       title: detail.name,
       subtitle: detail.subtitle,
       onBack: () => navigate({ to: "/admin/partner" }),
-      backLabel: "Kembali",
+      backLabel: idPartner.detail.backLabel,
     });
 
     return () => setHeaderOverride(null);
@@ -164,18 +220,19 @@ function PartnerDetailPage() {
           : b.dateIso.localeCompare(a.dateIso),
       );
 
-      const total = items.length;
-      const computedPages = Math.max(1, Math.ceil(total / per_page));
+      const total = partnerDonationsQuery.data?.meta.total ?? items.length;
+      const computedPages =
+        partnerDonationsQuery.data?.meta.total_pages ??
+        Math.max(1, Math.ceil(total / per_page));
       const safePage = Math.min(Math.max(1, page), computedPages);
-      const startIndex = (safePage - 1) * per_page;
 
       return {
-        paginatedDonations: items.slice(startIndex, startIndex + per_page),
+        paginatedDonations: items,
         totalDonations: total,
         totalPages: computedPages,
         currentPage: safePage,
       };
-    }, [detail, sort, page, per_page]);
+    }, [detail, sort, page, per_page, partnerDonationsQuery.data?.meta]);
 
   if (isLoading) {
     return <PartnerDetailSkeleton />;
@@ -231,12 +288,12 @@ function PartnerDetailPage() {
           </Badge>
           {detail.hidden && (
             <Badge tone="neutral" styleVariant="soft">
-              Tersembunyi dari Publik
+              {idPartner.detail.hiddenBadge}
             </Badge>
           )}
           {detail.hide_donations && (
             <Badge tone="accent" styleVariant="soft">
-              Donasi Privat (Publik Disembunyikan)
+              {idPartner.detail.privateDonationBadge}
             </Badge>
           )}
         </div>
@@ -252,7 +309,7 @@ function PartnerDetailPage() {
             })
           }
         >
-          Edit Donatur
+          {idPartner.detail.editButton}
         </Button>
       </div>
 

@@ -1,9 +1,11 @@
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createFileRoute,
   useBlocker,
   useNavigate,
 } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Pencil, Sparkles } from "lucide-react";
 import { z } from "zod";
 import {
@@ -30,7 +32,16 @@ import type {
 } from "#/components/pages/profile";
 import { toast } from "#/components/ui/toast";
 import { cn } from "#/lib/utils";
+import { idProfile } from "#/locales/id/profile";
 import { useAdminLayout } from "#/components/shared/admin-layout-context";
+import { getMyProfile, updateMyProfile } from "#/services/authService";
+import { getDivisions } from "#/services/divisionService";
+import { isApiError } from "#/services/errorService";
+import {
+  formatStaffPhoneNumber,
+  updateVolunteerStaff,
+} from "#/services/volunteerService";
+import { getDivisionIdByName } from "#/components/pages/volunteer";
 
 // Skema validasi parameter query URL untuk tab, peran pratinjau, dan state Figma
 const profileSearchSchema = z.object({
@@ -80,31 +91,68 @@ function ProfilePage() {
     demo: demoParam,
   } = Route.useSearch();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const adminLayout = useAdminLayout();
   const setHeaderOverride = adminLayout?.setHeaderOverride;
   const setSidebarUserRole = adminLayout?.setSidebarUserRole;
 
-  // DEV ONLY: Simulasi loading skeleton selama 3 detik saat awal render
-  const [isLoading, setIsLoading] = React.useState(true);
+  const getMyProfileFn = useServerFn(getMyProfile);
+  const updateMyProfileFn = useServerFn(updateMyProfile);
+  const getDivisionsFn = useServerFn(getDivisions);
+  const updateVolunteerStaffFn = useServerFn(updateVolunteerStaff);
 
-  React.useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
+  const myProfileQuery = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: () => getMyProfileFn(),
+    enabled: !demoParam,
+  });
+
+  const divisionsQuery = useQuery({
+    queryKey: ["divisions"],
+    queryFn: () => getDivisionsFn(),
+  });
+
+  const divisionList = divisionsQuery.data?.data ?? [];
+  const divisionOptions = React.useMemo(() => {
+    if (divisionList.length === 0) return undefined;
+    return divisionList.map((d) => ({ value: d.name, label: d.name }));
+  }, [divisionList]);
 
   const initialPreset = React.useMemo(
     () => getInitialProfilePreset(roleParam, demoParam),
     [roleParam, demoParam],
   );
 
+  const apiProfileRecord = React.useMemo<UserProfileRecord | null>(() => {
+    if (demoParam || !myProfileQuery.data) return null;
+    const raw = myProfileQuery.data;
+    const normalizedRole =
+      raw.role === "super" || raw.role === "core" ? raw.role : "staff";
+    const avatarSrc =
+      raw.profile_pic && raw.profile_pic.startsWith("http")
+        ? raw.profile_pic
+        : undefined;
+    return {
+      id: raw.id,
+      name: raw.name,
+      email: raw.email,
+      whatsapp: formatStaffPhoneNumber(raw.phone_number),
+      division: raw.division_name || "IT",
+      role: normalizedRole,
+      avatarSrc,
+      bio: raw.bio ?? "",
+      address: raw.address ?? "",
+      joinedAtLabel: raw.joinedDate || "-",
+    };
+  }, [demoParam, myProfileQuery.data]);
+
+  const isLoading = !demoParam && myProfileQuery.isLoading && !apiProfileRecord;
+
   const [savedProfile, setSavedProfile] = React.useState<UserProfileRecord>(
-    initialPreset.profile,
+    apiProfileRecord ?? initialPreset.profile,
   );
   const [draftValues, setDraftValues] = React.useState<ProfileFormValues>(
-    initialPreset.formValues,
+    toProfileFormValues(apiProfileRecord ?? initialPreset.profile),
   );
   const [fieldErrors, setFieldErrors] = React.useState<ProfileFormErrors>(
     initialPreset.fieldErrors,
@@ -117,15 +165,22 @@ function ProfilePage() {
   const allowLeaveRef = React.useRef(false);
   const hasShownSavedDemoRef = React.useRef(false);
 
-  // Sinkronkan ulang state jika parameter preview URL berubah
+  // Sinkronkan ulang state jika data API atau parameter preview URL berubah
   React.useEffect(() => {
     allowLeaveRef.current = false;
-    setSavedProfile(initialPreset.profile);
-    setDraftValues(initialPreset.formValues);
-    setFieldErrors(initialPreset.fieldErrors);
-    setIsManualLeaveOpen(initialPreset.openLeaveDialog);
+    const targetProfile = apiProfileRecord ?? initialPreset.profile;
+    setSavedProfile(targetProfile);
+    setDraftValues(
+      apiProfileRecord
+        ? toProfileFormValues(apiProfileRecord)
+        : initialPreset.formValues,
+    );
+    setFieldErrors(apiProfileRecord ? {} : initialPreset.fieldErrors);
+    setIsManualLeaveOpen(
+      apiProfileRecord ? false : initialPreset.openLeaveDialog,
+    );
     setIsSaving(false);
-  }, [initialPreset]);
+  }, [apiProfileRecord, initialPreset]);
 
   // Tampilkan toast sukses otomatis ketika meninjau URL ?demo=saved
   React.useEffect(() => {
@@ -178,9 +233,9 @@ function ProfilePage() {
   React.useEffect(() => {
     if (setHeaderOverride) {
       setHeaderOverride({
-        title: "Profil Saya",
-        subtitle: "Kelola data akun yang sedang kamu pakai",
-        backLabel: "Kembali ke Dashboard",
+        title: idProfile.header.title,
+        subtitle: idProfile.header.subtitle,
+        backLabel: idProfile.header.backLabel,
         onBack: handleBackToDashboard,
         user: {
           name: savedProfile.name,
@@ -253,20 +308,76 @@ function ProfilePage() {
 
     setIsSaving(true);
     try {
-      // Simulasi request PATCH /v1/profile
-      await new Promise((resolve) => setTimeout(resolve, 450));
+      const nextName = draftValues.name.trim();
+      const nextWhatsapp = draftValues.whatsapp.trim();
+      const nextBio = draftValues.bio.trim();
+      const nextAddress = draftValues.address.trim();
+      const hasBasicChanges =
+        nextName !== savedProfile.name ||
+        nextWhatsapp !== savedProfile.whatsapp ||
+        nextBio !== (savedProfile.bio ?? "").trim() ||
+        nextAddress !== (savedProfile.address ?? "").trim();
+
+      if (!demoParam && hasBasicChanges) {
+        await updateMyProfileFn({
+          data: {
+            name: nextName,
+            phone_number: nextWhatsapp || null,
+            bio: nextBio || null,
+            address: nextAddress || null,
+          },
+        });
+      }
+
+      const nextRole = savedRoleMeta.canEditRole
+        ? draftValues.role
+        : savedProfile.role;
+      const roleChanged = nextRole !== savedProfile.role;
+      const divisionChanged = draftValues.division !== savedProfile.division;
+
+      if (
+        !demoParam &&
+        savedRoleMeta.canEditRole &&
+        (roleChanged || divisionChanged)
+      ) {
+        const nextDivisionId = getDivisionIdByName(
+          draftValues.division,
+          divisionList,
+        );
+        await updateVolunteerStaffFn({
+          data: {
+            id: savedProfile.id,
+            ...(roleChanged ? { role: nextRole } : {}),
+            ...(divisionChanged && nextDivisionId !== undefined
+              ? { division_id: nextDivisionId }
+              : {}),
+          },
+        });
+      }
 
       const nextProfile: UserProfileRecord = {
         ...savedProfile,
-        name: draftValues.name.trim(),
+        name: nextName,
         division: draftValues.division,
-        role: savedRoleMeta.canEditRole ? draftValues.role : savedProfile.role,
-        whatsapp: draftValues.whatsapp.trim(),
+        role: nextRole,
+        whatsapp: nextWhatsapp,
+        bio: nextBio,
+        address: nextAddress,
       };
 
       setSavedProfile(nextProfile);
       setDraftValues(toProfileFormValues(nextProfile));
       setFieldErrors({});
+
+      if (!demoParam) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["my-profile"] }),
+          queryClient.invalidateQueries({ queryKey: ["user-profile"] }),
+          queryClient.invalidateQueries({ queryKey: ["volunteers"] }),
+          queryClient.invalidateQueries({ queryKey: ["volunteer-stats"] }),
+        ]);
+      }
+
       toast.success(PROFILE_SUCCESS_TOAST);
 
       // Pastikan tab tetap valid apabila Super Admin menurunkan rolenya sendiri
@@ -281,8 +392,19 @@ function ProfilePage() {
           replace: true,
         });
       }
-    } catch {
-      toast.error("Gagal memperbarui profil. Silakan coba lagi.");
+    } catch (err) {
+      if (isApiError(err) && err.code === "VAL_002") {
+        setFieldErrors((prev) => ({
+          ...prev,
+          whatsapp: idProfile.validation.duplicatePhone,
+        }));
+      } else {
+        toast.error(
+          isApiError(err) && err.message
+            ? err.message
+            : idProfile.toasts.updateFailed,
+        );
+      }
     } finally {
       setIsSaving(false);
     }
@@ -324,13 +446,13 @@ function ProfilePage() {
 
       {/* Kolom Kanan: Panel Tab Aktivitas & Pengaturan Profil */}
       <section
-        aria-label="Detail & Pengaturan Akun"
+        aria-label={idProfile.header.detailSectionAria}
         className="flex-1 min-w-0 w-full rounded-lg border border-neutral-200 bg-surface shadow-xs"
       >
         {/* Navigasi Tab */}
         <div
           role="tablist"
-          aria-label="Navigasi Profil"
+          aria-label={idProfile.header.navTablistAria}
           className="flex items-center gap-2 px-5 border-b border-neutral-200"
         >
           {visibleTabs.map((tab) => {
@@ -371,6 +493,7 @@ function ProfilePage() {
             values={draftValues}
             email={savedProfile.email}
             canEditRole={savedRoleMeta.canEditRole}
+            divisionOptions={divisionOptions}
             errors={fieldErrors}
             isSaving={isSaving}
             onFieldChange={handleFieldChange}

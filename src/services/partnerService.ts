@@ -3,7 +3,21 @@ import { api } from "./api";
 import { handleApiError } from "./errorService";
 import { idPartner } from "#/locales";
 import type { PartnerRecord } from "#/components/pages/partner/partner-data";
-import type { PartnerDetailData } from "#/components/pages/partner/partner-detail-data";
+import type {
+  PartnerDetailData,
+  PartnerDonationRecord,
+} from "#/components/pages/partner/partner-detail-data";
+
+export interface SponsorStatsRecord {
+  total_donations: number;
+  completed_donations: number;
+  active_donations: number;
+  cancelled_donations: number;
+  total_weight_kg: number;
+  total_volume_liters: number;
+  total_portions: number;
+  total_food_items: number;
+}
 
 /**
  * Tipe data representasi sponsor/partner dari Backend API (core-system /api/v1/sponsors)
@@ -183,25 +197,41 @@ export function mapSponsorToPartnerRecord(
  */
 export function mapSponsorToPartnerDetailData(
   sponsor: SanitizedSponsorRecord,
+  stats?: SponsorStatsRecord | null,
+  donations: PartnerDonationRecord[] = [],
 ): PartnerDetailData {
   const isCompany = sponsor.variant === "company";
+  const totalActions = stats?.total_donations ?? donations.length;
+  const totalFoodKg = Math.round((stats?.total_weight_kg ?? 0) * 10) / 10;
+  const avgFoodKgPerAction =
+    totalActions > 0 ? Math.round((totalFoodKg / totalActions) * 10) / 10 : 0;
+
   return {
     id: sponsor.id,
     name: sponsor.name,
-    type: isCompany ? "Perusahaan" : "Individu",
+    type: isCompany
+      ? idPartner.list.filterOptions.company
+      : idPartner.list.filterOptions.individual,
     rank: null,
-    subtitle: isCompany ? "Mitra Perusahaan BBJ" : "Mitra Individu BBJ",
-    totalRecipients: 0,
-    totalFoodKg: 0,
-    avgFoodKgPerAction: 0,
-    totalActions: 0,
-    lastActionLabel: "-",
+    subtitle: isCompany
+      ? idPartner.detail.subtitleCompany
+      : idPartner.detail.subtitleIndividual,
+    totalRecipients: stats?.total_portions ?? 0,
+    totalFoodKg,
+    avgFoodKgPerAction,
+    totalActions,
+    completedDonations: stats?.completed_donations ?? 0,
+    activeDonations: stats?.active_donations ?? 0,
+    cancelledDonations: stats?.cancelled_donations ?? 0,
+    totalVolumeLiters: Math.round((stats?.total_volume_liters ?? 0) * 10) / 10,
+    totalFoodItems: stats?.total_food_items ?? 0,
+    lastActionLabel: donations.length > 0 ? donations[0].dateLabel : "-",
     address: sponsor.address ?? "-",
     email: sponsor.email ?? "-",
     phone: formatPartnerPhone(sponsor.phone),
     hidden: Boolean(sponsor.hidden),
     hide_donations: Boolean(sponsor.hide_donations),
-    donations: [],
+    donations,
   };
 }
 
@@ -262,6 +292,28 @@ export const getPartnerDetail = createServerFn({ method: "GET" })
         ...response.data,
         data: sanitizeSponsorRecord(response.data.data),
       };
+    } catch (error) {
+      return handleApiError(error);
+    }
+  });
+
+/**
+ * Server Function: Mengambil statistik dampak donasi mitra sponsor
+ * Endpoint: GET /api/v1/sponsors/:id/stats
+ */
+export const getPartnerStats = createServerFn({ method: "GET" })
+  .validator((data: { id: string }) => {
+    if (!data.id) throw new Error(idPartner.validation.idRequired);
+    return data;
+  })
+  .handler(async ({ data }) => {
+    try {
+      const response = await api.get<{
+        status: "success" | "error";
+        message: string;
+        data: SponsorStatsRecord;
+      }>(`/v1/sponsors/${data.id}/stats`);
+      return response.data;
     } catch (error) {
       return handleApiError(error);
     }

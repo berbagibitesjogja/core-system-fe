@@ -87,14 +87,14 @@ function VolunteerDetailPage() {
 
   React.useEffect(() => {
     if (!targetId && !profile.isLoading) {
-      toast.error("ID anggota tidak ditemukan.");
+      toast.error(idVolunteer.detail.toasts.missingId);
       navigate({ to: "/admin/volunteer" });
     }
   }, [targetId, profile.isLoading, navigate]);
 
   React.useEffect(() => {
     if (volunteerDetailQuery.isError) {
-      toast.error("Data anggota staf tidak ditemukan.");
+      toast.error(idVolunteer.detail.toasts.notFound);
       navigate({ to: "/admin/volunteer" });
     }
   }, [volunteerDetailQuery.isError, navigate]);
@@ -109,23 +109,32 @@ function VolunteerDetailPage() {
             ? "core"
             : "staff";
 
-      const divisionId =
-        getDivisionIdByName(values.division, divisionList) ?? 3;
+      const divisionId = getDivisionIdByName(values.division, divisionList);
+      const currentRaw = volunteerDetailQuery.data?.data;
 
       await updateVolunteerStaffFn({
         data: {
           id: targetId,
-          role: backendRole,
-          division_id: divisionId,
+          name: values.name.trim(),
+          phone_number: values.phone.trim() || null,
+          ...(backendRole !== currentRaw?.role ? { role: backendRole } : {}),
+          ...(profile.isSuperAdmin &&
+          divisionId !== undefined &&
+          divisionId !== currentRaw?.division_id
+            ? { division_id: divisionId }
+            : {}),
         },
       });
 
       // Mengedaluwarsakan seluruh query terkait pasca perubahan data
-      await queryClient.invalidateQueries({
-        queryKey: ["volunteer-detail", targetId],
-      });
-      await queryClient.invalidateQueries({ queryKey: ["volunteers"] });
-      await queryClient.invalidateQueries({ queryKey: ["divisions"] });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["volunteer-detail", targetId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["volunteers"] }),
+        queryClient.invalidateQueries({ queryKey: ["volunteer-stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["divisions"] }),
+      ]);
 
       toast.success(idVolunteer.detail.toasts.updateSuccess(values.name));
     } catch (error) {

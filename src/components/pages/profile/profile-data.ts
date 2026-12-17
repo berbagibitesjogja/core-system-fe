@@ -1,4 +1,5 @@
 import type { SidebarProps } from "#/components/shared/sidebar";
+import { idProfile, idShared, idVolunteer } from "#/locales";
 
 export type ProfileSystemRole = "super" | "core" | "staff";
 
@@ -47,6 +48,8 @@ export interface UserProfileRecord {
   role: ProfileSystemRole;
   joinedAtLabel: string;
   avatarSrc?: string;
+  bio?: string;
+  address?: string;
 }
 
 export interface ProfileFormValues {
@@ -54,6 +57,8 @@ export interface ProfileFormValues {
   division: string;
   role: ProfileSystemRole;
   whatsapp: string;
+  bio: string;
+  address: string;
 }
 
 export interface ProfileFormErrors {
@@ -61,17 +66,19 @@ export interface ProfileFormErrors {
   division?: string;
   role?: string;
   whatsapp?: string;
+  bio?: string;
+  address?: string;
 }
 
-export const PROFILE_SUCCESS_TOAST = "Data profil berhasil diperbarui";
+export const PROFILE_SUCCESS_TOAST = idProfile.toasts.updateSuccess;
 export const PROFILE_DUPLICATE_PHONE_ERROR =
-  "Nomor WhatsApp ini sudah terdaftar pada akun lain.";
+  idProfile.validation.duplicatePhone;
 export const PROFILE_ROLE_EDITABLE_HELPER =
-  "Hati-hati: menurunkan role akan membatasi aksesmu.";
+  idProfile.settingsTab.roleEditableHelper;
 export const PROFILE_ROLE_LOCKED_HELPER =
-  "Hanya Super Admin yang bisa mengubah role.";
+  idProfile.settingsTab.roleLockedHelper;
 export const PROFILE_EMAIL_LOCKED_HELPER =
-  "Terhubung dengan akun Google, tidak bisa diubah.";
+  idProfile.settingsTab.emailLockedHelper;
 export const PROFILE_DUPLICATE_DEMO_PHONE = "0857-4412-9031";
 export const PROFILE_LEAVE_DEMO_NAME = "Dian Pratiwi Putri";
 
@@ -87,8 +94,8 @@ export const REGISTERED_CONFLICT_PHONES: readonly string[] = [
 export const PROFILE_ROLE_META: Record<ProfileSystemRole, ProfileRoleMeta> = {
   super: {
     value: "super",
-    badgeLabel: "Super Admin",
-    selectLabel: "Super Admin (super)",
+    badgeLabel: idShared.userRoles.super,
+    selectLabel: `${idShared.userRoles.super} (super)`,
     sidebarRole: "super_admin",
     canViewActivity: true,
     canEditRole: true,
@@ -96,8 +103,8 @@ export const PROFILE_ROLE_META: Record<ProfileSystemRole, ProfileRoleMeta> = {
   },
   core: {
     value: "core",
-    badgeLabel: "Pengurus Inti",
-    selectLabel: "Pengurus Inti (core)",
+    badgeLabel: idVolunteer.roles.core.label,
+    selectLabel: `${idVolunteer.roles.core.label} (core)`,
     sidebarRole: "core",
     canViewActivity: false,
     canEditRole: false,
@@ -105,8 +112,8 @@ export const PROFILE_ROLE_META: Record<ProfileSystemRole, ProfileRoleMeta> = {
   },
   staff: {
     value: "staff",
-    badgeLabel: "Staff",
-    selectLabel: "Staff (staff)",
+    badgeLabel: idShared.userRoles.staff,
+    selectLabel: `${idShared.userRoles.staff} (staff)`,
     sidebarRole: "staff",
     canViewActivity: false,
     canEditRole: false,
@@ -115,11 +122,14 @@ export const PROFILE_ROLE_META: Record<ProfileSystemRole, ProfileRoleMeta> = {
 };
 
 export const PROFILE_DIVISION_OPTIONS: readonly ProfileOption[] = [
-  { value: "Operational Manager", label: "Operational Manager" },
-  { value: "Food", label: "Food" },
-  { value: "Distribusi", label: "Distribusi" },
-  { value: "Media & Kemitraan", label: "Media & Kemitraan" },
-  { value: "Bendahara", label: "Bendahara" },
+  {
+    value: "Operational Manager",
+    label: idShared.divisions.operationalManager,
+  },
+  { value: "Food", label: idShared.divisions.food },
+  { value: "Distribusi", label: idShared.divisions.distribusi },
+  { value: "Media & Kemitraan", label: idShared.divisions.mediaKemitraan },
+  { value: "Bendahara", label: idShared.divisions.bendahara },
 ];
 
 export const PROFILE_ROLE_OPTIONS: readonly ProfileOption[] = [
@@ -131,12 +141,12 @@ export const PROFILE_ROLE_OPTIONS: readonly ProfileOption[] = [
 export const PROFILE_TABS: readonly ProfileTabConfig[] = [
   {
     id: "activity",
-    label: "Aktivitas",
+    label: idProfile.tabs.activityLabel,
     requiresSuperAdmin: true,
   },
   {
     id: "settings",
-    label: "Pengaturan Profil",
+    label: idProfile.tabs.settingsLabel,
   },
 ];
 
@@ -170,44 +180,8 @@ export const PROFILE_PRESETS: Record<ProfileSystemRole, UserProfileRecord> = {
   },
 };
 
-export const defaultProfileActivities: readonly ProfileActivityItem[] = [
-  {
-    id: "act-1",
-    title: "Masuk ke panel admin",
-    category: "Sistem",
-    timestampLabel: "5 jam yang lalu",
-  },
-  {
-    id: "act-2",
-    title: "Menandai reimburse Fauzan selesai",
-    category: "Reimburse",
-    timestampLabel: "Kemarin, 20.14",
-  },
-  {
-    id: "act-3",
-    title: "Mengubah role Bima Aditya menjadi Staff",
-    category: "Volunteer",
-    timestampLabel: "7 Nov 2026, 09.30",
-  },
-  {
-    id: "act-4",
-    title: "Membuat donasi Holland Bakery",
-    category: "Donasi",
-    timestampLabel: "6 Nov 2026, 15.02",
-  },
-  {
-    id: "act-5",
-    title: "Keluar dari panel admin",
-    category: "Sistem",
-    timestampLabel: "5 Nov 2026, 22.47",
-  },
-  {
-    id: "act-6",
-    title: "Masuk ke panel admin",
-    category: "Sistem",
-    timestampLabel: "5 Nov 2026, 18.10",
-  },
-];
+export const defaultProfileActivities: readonly ProfileActivityItem[] =
+  idProfile.activityTab.mockActivities;
 
 // Mengambil inisial maksimal 2 huruf dari nama lengkap
 export function computeInitials(name: string): string {
@@ -273,6 +247,8 @@ export function toProfileFormValues(
     division: profile.division,
     role: profile.role,
     whatsapp: profile.whatsapp,
+    bio: profile.bio ?? "",
+    address: profile.address ?? "",
   };
 }
 
@@ -287,7 +263,9 @@ export function areProfileFormValuesEqual(
     saved.role === draft.role &&
     normalizePhoneDigits(saved.whatsapp) ===
       normalizePhoneDigits(draft.whatsapp) &&
-    saved.whatsapp.trim() === draft.whatsapp.trim()
+    saved.whatsapp.trim() === draft.whatsapp.trim() &&
+    (saved.bio ?? "").trim() === draft.bio.trim() &&
+    (saved.address ?? "").trim() === draft.address.trim()
   );
 }
 
@@ -299,20 +277,24 @@ export function validateProfileSettings(
   const errors: ProfileFormErrors = {};
 
   if (!values.name.trim()) {
-    errors.name = "Nama lengkap wajib diisi.";
+    errors.name = idProfile.validation.nameRequired;
   }
 
   if (!values.division.trim()) {
-    errors.division = "Divisi wajib dipilih.";
+    errors.division = idProfile.validation.divisionRequired;
   }
 
   const digits = normalizePhoneDigits(values.whatsapp);
   if (!digits) {
-    errors.whatsapp = "Nomor WhatsApp wajib diisi.";
+    errors.whatsapp = idProfile.validation.whatsappRequired;
   } else if (digits.length < 10 || digits.length > 14) {
-    errors.whatsapp = "Masukkan nomor WhatsApp yang valid (10-14 digit).";
+    errors.whatsapp = idProfile.validation.whatsappInvalid;
   } else if (isDuplicatePhoneNumber(values.whatsapp, savedPhone)) {
     errors.whatsapp = PROFILE_DUPLICATE_PHONE_ERROR;
+  }
+
+  if (values.bio.trim().length > 500) {
+    errors.bio = idProfile.validation.bioMaxLength;
   }
 
   return errors;

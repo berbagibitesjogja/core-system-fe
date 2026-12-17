@@ -15,7 +15,7 @@ import type {
   DonationFormData,
   SponsorOption,
 } from "#/components/pages/donation";
-import { idDonation } from "#/locales";
+import { idDonation, idPartner } from "#/locales";
 import { useAdminLayout } from "#/routes/admin/_auth";
 import { getBeneficiaries } from "#/services/beneficiaryService";
 import {
@@ -61,7 +61,7 @@ function DonationEditPage() {
   // Evaluasi ID donasi
   React.useEffect(() => {
     if (!trimmedId) {
-      toast.error("ID donasi tidak ditemukan.");
+      toast.error(idDonation.edit.toasts.missingId);
       navigate({ to: "/admin/donation" });
     }
   }, [trimmedId, navigate]);
@@ -90,7 +90,7 @@ function DonationEditPage() {
 
   React.useEffect(() => {
     if (donationQuery.isError) {
-      toast.error("Data donasi tidak ditemukan.");
+      toast.error(idDonation.edit.toasts.notFound);
       navigate({ to: "/admin/donation" });
     }
   }, [donationQuery.isError, navigate]);
@@ -102,7 +102,10 @@ function DonationEditPage() {
       id: s.id,
       name: s.name,
       initials: getInitials(s.name),
-      category: s.variant === "company" ? "Perusahaan" : "Individu",
+      category:
+        s.variant === "company"
+          ? idPartner.list.filterOptions.company
+          : idPartner.list.filterOptions.individual,
     }));
   }, [sponsorsQuery.data]);
 
@@ -136,7 +139,7 @@ function DonationEditPage() {
 
     return {
       id: record.id,
-      donorName: record.sponsor.name || "Generous Sponsor",
+      donorName: record.sponsor.name || idDonation.list.defaultDonorName,
       quota: String(record.quota),
       pickupDate: parsed.isoDateOnly,
       pickupHour: hours,
@@ -169,10 +172,10 @@ function DonationEditPage() {
     if (!setHeaderOverride) return;
 
     setHeaderOverride({
-      title: "Edit Donasi",
-      subtitle: "Perbarui informasi aksi donasi",
+      title: idDonation.edit.title,
+      subtitle: idDonation.edit.subtitle,
       onBack: handleBackTrigger,
-      backLabel: "Kembali",
+      backLabel: idDonation.edit.backLabel,
     });
 
     return () => setHeaderOverride(null);
