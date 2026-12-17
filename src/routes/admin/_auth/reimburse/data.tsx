@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   buildReimburseDataStats,
+  buildReimburseDataStatsFromApi,
   buildReimburseStatusFilterOptions,
   mapReimbursementToDataItem,
   ReimburseCancelDialog,
@@ -29,9 +30,9 @@ import { isApiError } from "#/services/errorService";
 import {
   deleteReimbursement,
   getReimbursements,
+  getReimbursementStats,
   updateReimbursement,
 } from "#/services/reimburseService";
-import { getVolunteers } from "#/services/volunteerService";
 
 const reimburseDataSearchSchema = z.object({
   page: z.coerce.number().int().positive().catch(1),
@@ -80,9 +81,9 @@ function ReimburseDataPage() {
   const queryClient = useQueryClient();
 
   const getReimbursementsFn = useServerFn(getReimbursements);
+  const getReimbursementStatsFn = useServerFn(getReimbursementStats);
   const updateReimbursementFn = useServerFn(updateReimbursement);
   const deleteReimbursementFn = useServerFn(deleteReimbursement);
-  const getVolunteersFn = useServerFn(getVolunteers);
 
   // Evaluasi hak akses: Super Admin, Core Team, atau Divisi Bendahara
   const isAuthorized =
@@ -145,30 +146,12 @@ function ReimburseDataPage() {
     enabled: isAuthorized,
   });
 
-  // Query staf/volunteer untuk pemetaan nama pemohon dan foto profil riil
-  const volunteersQuery = useQuery({
-    queryKey: ["volunteers", "staff-map"],
-    queryFn: () => getVolunteersFn({ data: { limit: 100 } }),
-    staleTime: 1000 * 60 * 10,
+  // Query statistik keuangan reimburse dari GET /api/v1/reimbursements/stats
+  const reimburseStatsQuery = useQuery({
+    queryKey: ["reimbursement-stats"],
+    queryFn: () => getReimbursementStatsFn(),
     enabled: isAuthorized,
   });
-
-  const staffMap = React.useMemo(() => {
-    const map = new Map<string, { name: string; avatar?: string }>();
-    if (
-      volunteersQuery.data &&
-      "data" in volunteersQuery.data &&
-      Array.isArray(volunteersQuery.data.data)
-    ) {
-      for (const staff of volunteersQuery.data.data) {
-        map.set(staff.user_id, {
-          name: staff.name,
-          avatar: staff.profile_pic ?? staff.pfp_external_url ?? undefined,
-        });
-      }
-    }
-    return map;
-  }, [volunteersQuery.data]);
 
   // Dialog targets
   const [confirmPaidTarget, setConfirmPaidTarget] =
@@ -230,16 +213,13 @@ function ReimburseDataPage() {
     }
 
     return reimbursementsQuery.data.data.map((record) => {
-      const staffInfo = staffMap.get(record.user_id);
-      const applicantName =
-        staffInfo?.name ??
-        (profile.user?.id === record.user_id
+      const fallbackName =
+        profile.user?.id === record.user_id
           ? profile.name
-          : `Staf (${record.user_id.slice(0, 8)})`);
-      const applicantAvatar = staffInfo?.avatar;
-      return mapReimbursementToDataItem(record, applicantName, applicantAvatar);
+          : `Staf (${record.user_id.slice(0, 8)})`;
+      return mapReimbursementToDataItem(record, fallbackName);
     });
-  }, [reimbursementsQuery.data, staffMap, profile.user?.id, profile.name]);
+  }, [reimbursementsQuery.data, profile.user?.id, profile.name]);
 
   // Dataset lengkap reimbursement untuk statistik agregat dan tab filter count riil
   const allItems = React.useMemo<ReimburseDataItem[]>(() => {
@@ -252,22 +232,13 @@ function ReimburseDataPage() {
     }
 
     return allReimbursementsQuery.data.data.map((record) => {
-      const staffInfo = staffMap.get(record.user_id);
-      const applicantName =
-        staffInfo?.name ??
-        (profile.user?.id === record.user_id
+      const fallbackName =
+        profile.user?.id === record.user_id
           ? profile.name
-          : `Staf (${record.user_id.slice(0, 8)})`);
-      const applicantAvatar = staffInfo?.avatar;
-      return mapReimbursementToDataItem(record, applicantName, applicantAvatar);
+          : `Staf (${record.user_id.slice(0, 8)})`;
+      return mapReimbursementToDataItem(record, fallbackName);
     });
-  }, [
-    allReimbursementsQuery.data,
-    staffMap,
-    profile.user?.id,
-    profile.name,
-    items,
-  ]);
+  }, [allReimbursementsQuery.data, profile.user?.id, profile.name, items]);
 
   const meta =
     reimbursementsQuery.data && "meta" in reimbursementsQuery.data
@@ -278,10 +249,18 @@ function ReimburseDataPage() {
   const totalPages = meta?.total_pages ?? 1;
   const safePage = Math.min(page, Math.max(1, totalPages));
 
-  const stats = React.useMemo(
-    () => buildReimburseDataStats(allItems),
-    [allItems],
-  );
+  const stats = React.useMemo(() => {
+    if (reimburseStatsQuery.data?.data) {
+      const pendingCount = allItems.filter(
+        (item) => item.status === "Proses",
+      ).length;
+      return buildReimburseDataStatsFromApi(
+        reimburseStatsQuery.data.data,
+        pendingCount,
+      );
+    }
+    return buildReimburseDataStats(allItems);
+  }, [reimburseStatsQuery.data, allItems]);
   const filterOptions = React.useMemo(
     () => buildReimburseStatusFilterOptions(allItems),
     [allItems],
@@ -318,7 +297,10 @@ function ReimburseDataPage() {
     }));
   };
 
-  const handleConfirmPaid = async (_uploadedProof?: ReimburseTransferProof) => {
+  const handleConfirmPaid = async (
+    _uploadedProof?: ReimburseTransferProof,
+    referenceNumber?: string,
+  ) => {
     if (!confirmPaidTarget) return;
 
     try {
@@ -328,10 +310,12 @@ function ReimburseDataPage() {
           status: "completed",
           paid_at: new Date().toISOString(),
           paid_by: profile.user?.id,
+          ...(referenceNumber ? { reference_number: referenceNumber } : {}),
         },
       });
 
       queryClient.invalidateQueries({ queryKey: ["reimbursements"] });
+      queryClient.invalidateQueries({ queryKey: ["reimbursement-stats"] });
       queryClient.invalidateQueries({ queryKey: ["my-reimbursements"] });
       setConfirmPaidTarget(null);
       toast.success(idReimburse.data.toasts.confirmPaidSuccess);
@@ -358,6 +342,7 @@ function ReimburseDataPage() {
       });
 
       queryClient.invalidateQueries({ queryKey: ["reimbursements"] });
+      queryClient.invalidateQueries({ queryKey: ["reimbursement-stats"] });
       queryClient.invalidateQueries({ queryKey: ["my-reimbursements"] });
       setRejectTarget(null);
       toast.success(idReimburse.data.toasts.rejectSuccess);
@@ -383,6 +368,7 @@ function ReimburseDataPage() {
       });
 
       queryClient.invalidateQueries({ queryKey: ["reimbursements"] });
+      queryClient.invalidateQueries({ queryKey: ["reimbursement-stats"] });
       queryClient.invalidateQueries({ queryKey: ["my-reimbursements"] });
       setCancelTarget(null);
       toast.success(idReimburse.data.toasts.cancelSuccess);

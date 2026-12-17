@@ -432,8 +432,10 @@ export function mapReimbursementToHistoryItem(
           fileSize: "420 KB",
           fileType: "image",
           transferredAtLabel: formatReimburseDate(record.paid_at),
-          transferredBy: "Bendahara BBJ",
-          referenceNumber: `TRF-BBJ-${record.id.slice(0, 8).toUpperCase()}`,
+          transferredBy:
+            record.paid_by_name ||
+            idReimburse.dialogs.transferProofDefaultProcessor,
+          referenceNumber: record.reference_number || "-",
         }
       : undefined;
 

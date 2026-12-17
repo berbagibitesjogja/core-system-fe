@@ -266,6 +266,53 @@ export function formatVolunteerCount(value: number): string {
   return new Intl.NumberFormat("id-ID").format(value);
 }
 
+// Menghitung data kartu ringkasan statistik volunteer dari endpoint GET /api/v1/staff/stats
+export function buildVolunteerStatsFromApi(stats: {
+  total_members: number;
+  pengurus_count: number;
+  relawan_count: number;
+  divisions_count: number;
+}): VolunteerStatItem[] {
+  return [
+    {
+      id: "total-anggota",
+      title: idVolunteer.list.stats.totalMembersTitle,
+      value: formatVolunteerCount(stats.total_members),
+      unit: idVolunteer.list.stats.unitMembers,
+      subtext:
+        stats.divisions_count > 0
+          ? idVolunteer.list.stats.subtextDivision(stats.divisions_count)
+          : idVolunteer.list.stats.subtextDefault,
+      styleVariant: "brand",
+      iconName: "users",
+      illustrationSrc: charitySharingSvg,
+      illustrationAlt: idVolunteer.list.stats.altTotalMembers,
+    },
+    {
+      id: "pengurus",
+      title: idVolunteer.list.stats.executivesTitle,
+      value: formatVolunteerCount(stats.pengurus_count),
+      unit: idVolunteer.list.stats.unitExecutives,
+      subtext: idVolunteer.list.stats.subtextExecutives,
+      styleVariant: "default",
+      iconName: "grid",
+      illustrationSrc: volunteerRelaxingSvg,
+      illustrationAlt: idVolunteer.list.stats.altExecutives,
+    },
+    {
+      id: "relawan",
+      title: idVolunteer.list.stats.volunteersTitle,
+      value: formatVolunteerCount(stats.relawan_count),
+      unit: idVolunteer.list.stats.unitVolunteers,
+      subtext: idVolunteer.list.stats.subtextVolunteers,
+      styleVariant: "default",
+      iconName: "heart",
+      illustrationSrc: lunchBoxSvg,
+      illustrationAlt: idVolunteer.list.stats.altVolunteers,
+    },
+  ];
+}
+
 // Menghitung data kartu ringkasan statistik volunteer dari data aktif API (Figma 149:19230)
 export function getVolunteerStats(
   records: VolunteerRecord[],

@@ -1,6 +1,9 @@
 import * as React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
+  buildDashboardImpactStats,
   DashboardWelcomeBanner,
   DashboardImpactStats,
   DashboardChartsRow,
@@ -9,6 +12,7 @@ import {
   DashboardSkeleton,
 } from "#/components/pages/dashboard";
 import { useUserProfile } from "#/hooks";
+import { getGlobalDonationStats } from "#/services/donationService";
 
 export const Route = createFileRoute("/admin/_auth/dashboard")({
   component: DashboardPage,
@@ -20,17 +24,22 @@ export const Route = createFileRoute("/admin/_auth/dashboard")({
  */
 function DashboardPage() {
   const { name, isSuperAdmin } = useUserProfile();
+  const getGlobalDonationStatsFn = useServerFn(getGlobalDonationStats);
 
-  // Loading aktif selama 3 detik setiap kali berpindah atau membuka halaman ini
-  const [isLoading, setIsLoading] = React.useState(true);
+  const statsQuery = useQuery({
+    queryKey: ["donation-stats"],
+    queryFn: () => getGlobalDonationStatsFn(),
+    staleTime: 1000 * 60 * 5,
+  });
 
-  React.useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
+  const impactStats = React.useMemo(() => {
+    if (statsQuery.data?.data) {
+      return buildDashboardImpactStats(statsQuery.data.data);
+    }
+    return undefined;
+  }, [statsQuery.data]);
+
+  const isLoading = statsQuery.isLoading;
 
   return (
     <div className="space-y-6 w-full">
@@ -44,7 +53,7 @@ function DashboardPage() {
           <DashboardWelcomeBanner userName={name} />
 
           {/* 2. Baris Metrik Dampak Kami */}
-          <DashboardImpactStats />
+          <DashboardImpactStats stats={impactStats} />
 
           {/* 3. Baris Grafik Interaktif (Heroes & Food Stats) */}
           <DashboardChartsRow />

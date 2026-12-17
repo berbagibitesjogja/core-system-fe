@@ -111,6 +111,15 @@ export type SanitizedFoodItemRecord = Omit<
 >;
 
 // Respon envelopes
+export interface GlobalDonationStatsRecord {
+  total_donations_completed: number;
+  total_sponsors_active: number;
+  total_beneficiaries_served: number;
+  total_weight_kg: number;
+  total_volume_liters: number;
+  total_portions: number;
+}
+
 export interface DonationListResponse {
   status: string;
   message: string;
@@ -216,6 +225,22 @@ function sanitizeFoodItem(record: RawFoodItemRecord): SanitizedFoodItemRecord {
 // Server Functions: Donasi
 // ---------------------------------------------------------------------------
 
+// Mengambil statistik dampak donasi global (GET /api/v1/donations/stats)
+export const getGlobalDonationStats = createServerFn({ method: "GET" }).handler(
+  async () => {
+    try {
+      const response = await api.get<{
+        status: string;
+        message: string;
+        data: GlobalDonationStatsRecord;
+      }>("/v1/donations/stats");
+      return response.data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+);
+
 // Mengambil daftar donasi dengan filter paginasi, status, dan pencarian
 export const getDonations = createServerFn({ method: "GET" })
   .validator(
@@ -224,6 +249,7 @@ export const getDonations = createServerFn({ method: "GET" })
       limit?: number;
       status?: string;
       search?: string;
+      sponsor_id?: string;
     }) => data,
   )
   .handler(async ({ data }): Promise<DonationListResponse> => {
@@ -245,6 +271,7 @@ export const getDonations = createServerFn({ method: "GET" })
           status:
             data.status && data.status !== "all" ? data.status : undefined,
           search: data.search?.trim() || undefined,
+          sponsor_id: data.sponsor_id?.trim() || undefined,
         },
       });
 

@@ -59,6 +59,11 @@ export function useUserProfile() {
         ? "core"
         : "staff";
 
+  const avatarUrl =
+    user?.profile_pic && user.profile_pic.startsWith("http")
+      ? user.profile_pic
+      : undefined;
+
   return {
     ...query,
     user,
@@ -66,6 +71,8 @@ export function useUserProfile() {
     name: user?.name ?? "",
     email: user?.email ?? "",
     phoneNumber: user?.phone_number ?? "",
+    avatarUrl,
+    joinedDate: user?.joinedDate ?? "-",
     role: user?.role,
     roleLabel:
       user?.role === "super"

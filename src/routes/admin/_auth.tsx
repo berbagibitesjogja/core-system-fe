@@ -95,6 +95,7 @@ function AdminLayout() {
       role: profile.roleLabel,
       division: profile.divisionName || authUser.division_name,
       email: profile.email || authUser.email,
+      avatarSrc: profile.avatarUrl,
       isActive: isProfileRoute,
       onLogout: handleLogout,
       ...headerOverride?.user,

@@ -13,6 +13,7 @@ import {
 import type {
   ProfileFormErrors,
   ProfileFormValues,
+  ProfileOption,
   ProfileSystemRole,
 } from "./profile-data";
 
@@ -20,6 +21,7 @@ export interface ProfileSettingsTabProps {
   values: ProfileFormValues;
   email: string;
   canEditRole: boolean;
+  divisionOptions?: readonly ProfileOption[];
   errors: ProfileFormErrors;
   isSaving: boolean;
   onFieldChange: <TField extends keyof ProfileFormValues>(
@@ -39,6 +41,7 @@ export function ProfileSettingsTab({
   values,
   email,
   canEditRole,
+  divisionOptions = PROFILE_DIVISION_OPTIONS,
   errors,
   isSaving,
   onFieldChange,
@@ -152,7 +155,7 @@ export function ProfileSettingsTab({
               aria-label={idProfile.settingsTab.divisionListboxAria}
               className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-surface border border-neutral-200 rounded-md shadow-lg flex flex-col p-1.5 gap-0.5 animate-in fade-in zoom-in-95 duration-100"
             >
-              {PROFILE_DIVISION_OPTIONS.map((opt) => {
+              {divisionOptions.map((opt) => {
                 const isSelected = opt.value === values.division;
                 return (
                   <button

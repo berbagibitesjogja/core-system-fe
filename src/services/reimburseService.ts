@@ -9,6 +9,9 @@ import { idReimburse } from "#/locales";
 export interface ReimbursementRecord {
   id: string;
   user_id: string;
+  applicant_name?: string;
+  applicant_email?: string;
+  applicant_avatar?: string | null;
   amount: number;
   method: string;
   target: string;
@@ -16,11 +19,21 @@ export interface ReimbursementRecord {
   status: "pending" | "completed" | "rejected";
   payment_proof: string | null;
   paid_by: string | null;
+  paid_by_name?: string | null;
   paid_at: string | null;
   rejection_reason: string | null;
+  reference_number?: string | null;
   file_ids: string[];
   created_at: string;
   updated_at: string;
+}
+
+export interface ReimbursementStatsRecord {
+  pending_amount: number;
+  disbursed_this_month: number;
+  completed_count_this_month: number;
+  total_claims_year: number;
+  avg_amount_per_claim: number;
 }
 
 /**
@@ -80,6 +93,7 @@ export interface UpdateReimbursementPayload {
   paid_by?: string | null;
   paid_at?: string | null;
   rejection_reason?: string | null;
+  reference_number?: string | null;
   file_ids?: string[];
 }
 
@@ -142,6 +156,24 @@ export function sanitizeReimbursementRecord(
     submittedDate: formatReimburseDate(created_at),
   };
 }
+
+/**
+ * Mengambil ringkasan statistik keuangan reimbursement (GET /api/v1/reimbursements/stats)
+ */
+export const getReimbursementStats = createServerFn({ method: "GET" }).handler(
+  async () => {
+    try {
+      const response = await api.get<{
+        status: "success" | "error";
+        message: string;
+        data: ReimbursementStatsRecord;
+      }>("/v1/reimbursements/stats");
+      return response.data;
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+);
 
 /**
  * Mengambil daftar klaim reimbursement dengan paginasi, pencarian, dan filter status/user

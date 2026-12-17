@@ -80,6 +80,8 @@ export const idReimburse = {
     confirmPaidTitle: "Tandai sudah dibayar?",
     confirmPaidDescription: "Pastikan dana reimburse telah ditransfer ke rekening atau e-wallet tujuan sebelum menandai pengajuan ini selesai.",
     confirmPaidProofLabel: "Bukti Transfer (Opsional)",
+    confirmPaidReferenceLabel: "Nomor Referensi Transfer (Opsional)",
+    confirmPaidReferencePlaceholder: "Contoh: TRF-BCA-20261217-01",
     confirmPaidBackButton: "Kembali",
     confirmPaidSubmitButton: "Konfirmasi Selesai",
     confirmApplicantLabel: "Pemohon",

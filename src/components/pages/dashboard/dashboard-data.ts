@@ -17,13 +17,55 @@ export interface ImpactStatItem {
   unit: string;
   styleVariant: "brand" | "default";
   iconName: "package" | "leaf" | "users";
-  trend: {
+  trend?: {
     value: string;
     label: string;
     isPositive: boolean;
   };
   illustrationKey: "fast-food" | "organic-food" | "charity-heroes";
   className?: string;
+}
+
+export function buildDashboardImpactStats(apiStats: {
+  total_donations_completed: number;
+  total_weight_kg: number;
+  total_beneficiaries_served: number;
+}): ImpactStatItem[] {
+  const formatNum = (val: number) =>
+    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(val);
+
+  return [
+    {
+      id: "stat-food-rescue",
+      title: idDashboard.impactStats.foodRescueTitle,
+      value: formatNum(apiStats.total_donations_completed),
+      unit: idDashboard.impactStats.foodRescueUnit,
+      styleVariant: "brand",
+      iconName: "package",
+      illustrationKey: "fast-food",
+      className: "min-h-[148px]",
+    },
+    {
+      id: "stat-food-saved",
+      title: idDashboard.impactStats.foodSavedTitle,
+      value: formatNum(apiStats.total_weight_kg),
+      unit: idDashboard.impactStats.foodSavedUnit,
+      styleVariant: "default",
+      iconName: "leaf",
+      illustrationKey: "organic-food",
+      className: "min-h-[148px]",
+    },
+    {
+      id: "stat-total-heroes",
+      title: idDashboard.impactStats.totalHeroesTitle,
+      value: formatNum(apiStats.total_beneficiaries_served),
+      unit: idDashboard.impactStats.totalHeroesUnit,
+      styleVariant: "default",
+      iconName: "users",
+      illustrationKey: "charity-heroes",
+      className: "min-h-[148px]",
+    },
+  ];
 }
 
 export const DEFAULT_IMPACT_STATS: ImpactStatItem[] = [

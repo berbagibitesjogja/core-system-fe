@@ -2,6 +2,7 @@ import * as React from "react";
 import { FileUpload } from "#/components/shared/file-upload";
 import { Avatar } from "#/components/ui/avatar";
 import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
 import { getPresetAvatarSrc } from "#/lib/avatars";
 import { cn } from "#/lib/utils";
 import { idReimburse } from "#/locales";
@@ -22,7 +23,7 @@ import type { ReimburseDataItem } from "./reimburse-management-data";
 export interface ReimburseConfirmPaidDialogProps {
   item: ReimburseDataItem | null;
   onClose: () => void;
-  onConfirm: (proof?: ReimburseTransferProof) => void;
+  onConfirm: (proof?: ReimburseTransferProof, referenceNumber?: string) => void;
 }
 
 const ACCEPTED_FILE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".pdf"];
@@ -36,6 +37,7 @@ export function ReimburseConfirmPaidDialog({
   const [uploadedFile, setUploadedFile] =
     React.useState<ReimburseUploadedFileMeta | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [referenceNumber, setReferenceNumber] = React.useState("");
   const previewUrlRef = React.useRef<string | null>(null);
 
   const clearPreviewUrl = React.useCallback(() => {
@@ -48,6 +50,7 @@ export function ReimburseConfirmPaidDialog({
   React.useEffect(() => {
     setUploadedFile(null);
     setUploadError(null);
+    setReferenceNumber("");
     clearPreviewUrl();
   }, [item, clearPreviewUrl]);
 
@@ -120,6 +123,7 @@ export function ReimburseConfirmPaidDialog({
   };
 
   const handleConfirm = () => {
+    const trimmedRef = referenceNumber.trim() || undefined;
     const proof: ReimburseTransferProof | undefined = uploadedFile
       ? {
           fileName: uploadedFile.name,
@@ -128,13 +132,13 @@ export function ReimburseConfirmPaidDialog({
           filePreviewUrl: uploadedFile.previewUrl,
           transferredAtLabel: idReimburse.dialogs.transferProofJustRecorded,
           transferredBy: idReimburse.dialogs.transferProofDefaultProcessor,
-          referenceNumber: `TRF-BBJ-${item.id.toUpperCase()}`,
+          referenceNumber: trimmedRef ?? "-",
         }
       : undefined;
 
     // Preview URL dipindahkan ke item tabel bila tersedia agar tetap dapat dilihat
     previewUrlRef.current = null;
-    onConfirm(proof);
+    onConfirm(proof, trimmedRef);
   };
 
   return (
@@ -202,6 +206,15 @@ export function ReimburseConfirmPaidDialog({
             </div>
           ))}
         </div>
+
+        {/* Nomor Referensi Transfer Opsional */}
+        <Input
+          id="confirm-paid-reference-number"
+          label={idReimburse.dialogs.confirmPaidReferenceLabel}
+          placeholder={idReimburse.dialogs.confirmPaidReferencePlaceholder}
+          value={referenceNumber}
+          onChange={(e) => setReferenceNumber(e.target.value)}
+        />
 
         {/* Unggah bukti transfer opsional */}
         <FileUpload
