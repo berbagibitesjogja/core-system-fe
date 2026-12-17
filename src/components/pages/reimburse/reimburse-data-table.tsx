@@ -80,7 +80,16 @@ export function ReimburseDataTable({
             <EntityIdentity
               entityType="volunteer"
               name={item.applicantName}
-              subtitle={`${item.method} · ${item.destinationNumber}`}
+              subtitle={
+                item.applicantEmail ? (
+                  <span className="flex flex-col">
+                    <span>{item.applicantEmail}</span>
+                    <span>{`${item.method} · ${item.destinationNumber}`}</span>
+                  </span>
+                ) : (
+                  `${item.method} · ${item.destinationNumber}`
+                )
+              }
               avatarSrc={
                 item.applicantAvatarSrc ??
                 getPresetAvatarSrc(item.applicantName)

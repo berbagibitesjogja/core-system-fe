@@ -15,6 +15,9 @@ export const idDashboard = {
     totalHeroesTitle: "Total Heroes",
     totalHeroesUnit: "Orang",
     trendMonth: "bulan ini",
+    activeSponsorsSubtext: (count: string) => `${count} mitra aktif`,
+    foodVolumeSubtext: (liters: string) => `${liters} L volume minuman`,
+    portionsSubtext: (portions: string) => `${portions} porsi tersalurkan`,
   },
   charts: {
     heroesTitle: "Statistik Heroes",

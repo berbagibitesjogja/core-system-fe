@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { FieldHelper } from "#/components/ui/field-helper";
 import { Input } from "#/components/ui/input";
+import { Textarea } from "#/components/ui/textarea";
 import { cn } from "#/lib/utils";
 import { idProfile } from "#/locales/id/profile";
 import {
@@ -318,6 +319,32 @@ export function ProfileSettingsTab({
           className="w-full max-w-none"
         />
       </div>
+
+      {/* Baris Alamat & Bio */}
+      <Input
+        id="profile-address"
+        label={idProfile.settingsTab.addressLabel}
+        placeholder={idProfile.settingsTab.addressPlaceholder}
+        value={values.address}
+        disabled={isSaving}
+        error={errors.address}
+        helperText={idProfile.settingsTab.addressHelper}
+        onChange={(e) => onFieldChange("address", e.target.value)}
+        className="w-full max-w-none"
+      />
+
+      <Textarea
+        id="profile-bio"
+        label={idProfile.settingsTab.bioLabel}
+        placeholder={idProfile.settingsTab.bioPlaceholder}
+        value={values.bio}
+        disabled={isSaving}
+        error={errors.bio}
+        helperText={idProfile.settingsTab.bioHelper}
+        rows={3}
+        onChange={(e) => onFieldChange("bio", e.target.value)}
+        className="w-full max-w-none"
+      />
 
       {/* Baris Aksi Simpan */}
       <div className="flex items-center justify-end w-full">

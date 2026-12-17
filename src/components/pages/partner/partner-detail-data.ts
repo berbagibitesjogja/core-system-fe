@@ -40,6 +40,11 @@ export interface PartnerDetailData {
   totalFoodKg: number;
   avgFoodKgPerAction: number;
   totalActions: number;
+  completedDonations?: number;
+  activeDonations?: number;
+  cancelledDonations?: number;
+  totalVolumeLiters?: number;
+  totalFoodItems?: number;
   lastActionLabel: string;
   email?: string;
   phone?: string;

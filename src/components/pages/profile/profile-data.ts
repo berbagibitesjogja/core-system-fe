@@ -48,6 +48,8 @@ export interface UserProfileRecord {
   role: ProfileSystemRole;
   joinedAtLabel: string;
   avatarSrc?: string;
+  bio?: string;
+  address?: string;
 }
 
 export interface ProfileFormValues {
@@ -55,6 +57,8 @@ export interface ProfileFormValues {
   division: string;
   role: ProfileSystemRole;
   whatsapp: string;
+  bio: string;
+  address: string;
 }
 
 export interface ProfileFormErrors {
@@ -62,6 +66,8 @@ export interface ProfileFormErrors {
   division?: string;
   role?: string;
   whatsapp?: string;
+  bio?: string;
+  address?: string;
 }
 
 export const PROFILE_SUCCESS_TOAST = idProfile.toasts.updateSuccess;
@@ -241,6 +247,8 @@ export function toProfileFormValues(
     division: profile.division,
     role: profile.role,
     whatsapp: profile.whatsapp,
+    bio: profile.bio ?? "",
+    address: profile.address ?? "",
   };
 }
 
@@ -255,7 +263,9 @@ export function areProfileFormValuesEqual(
     saved.role === draft.role &&
     normalizePhoneDigits(saved.whatsapp) ===
       normalizePhoneDigits(draft.whatsapp) &&
-    saved.whatsapp.trim() === draft.whatsapp.trim()
+    saved.whatsapp.trim() === draft.whatsapp.trim() &&
+    (saved.bio ?? "").trim() === draft.bio.trim() &&
+    (saved.address ?? "").trim() === draft.address.trim()
   );
 }
 
@@ -281,6 +291,10 @@ export function validateProfileSettings(
     errors.whatsapp = idProfile.validation.whatsappInvalid;
   } else if (isDuplicatePhoneNumber(values.whatsapp, savedPhone)) {
     errors.whatsapp = PROFILE_DUPLICATE_PHONE_ERROR;
+  }
+
+  if (values.bio.trim().length > 500) {
+    errors.bio = idProfile.validation.bioMaxLength;
   }
 
   return errors;

@@ -5,7 +5,6 @@ import { z } from "zod";
 import {
   HERO_DETAIL_DEFAULT_PER_PAGE,
   HeroDetailHistoryTable,
-  HeroDetailSkeleton,
   HeroDetailStats,
   HeroFormDialog,
   buildHeroDetailStats,
@@ -91,16 +90,6 @@ function HeroDetailPage() {
 
   React.useEffect(() => {
     setDetail(getHeroDetailById(effectiveId, state));
-  }, [effectiveId, state]);
-
-  // Simulasi loading skeleton selama 3 detik setiap membuka/berganti hero
-  const [isLoading, setIsLoading] = React.useState(true);
-  React.useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000);
-    return () => clearTimeout(timer);
   }, [effectiveId, state]);
 
   const [isEditOpen, setIsEditOpen] = React.useState(false);
@@ -270,10 +259,6 @@ function HeroDetailPage() {
     setIsSubmittingEdit(false);
     setIsEditOpen(false);
   };
-
-  if (isLoading) {
-    return <HeroDetailSkeleton />;
-  }
 
   const firstName = detail.name.trim().split(/\s+/)[0] || detail.name;
   const isBlocked = detail.status === "diblokir";

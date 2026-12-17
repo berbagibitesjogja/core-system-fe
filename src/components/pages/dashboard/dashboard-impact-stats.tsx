@@ -68,6 +68,7 @@ export function DashboardImpactStats({
             title={stat.title}
             value={stat.value}
             unit={stat.unit}
+            subtext={stat.subtext}
             styleVariant={stat.styleVariant}
             icon={getIcon(stat.iconName, stat.styleVariant)}
             trend={stat.trend}

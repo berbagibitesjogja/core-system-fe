@@ -1,4 +1,4 @@
-import { Calendar, FileText, MessageCircle } from "lucide-react";
+import { Calendar, FileText, MapPin, MessageCircle } from "lucide-react";
 import reimburseHeaderTrailSvg from "#/assets/illustrations/reimburse-header-trail.svg";
 import { Avatar } from "#/components/ui/avatar";
 import { Badge } from "#/components/ui/badge";
@@ -67,6 +67,12 @@ export function ProfileSummaryCard({
       isHighlight: true,
     },
     {
+      id: "address",
+      label: idProfile.summaryCard.addressLabel,
+      value: profile.address?.trim() || idProfile.summaryCard.emptyValue,
+      icon: MapPin,
+    },
+    {
       id: "joined",
       label: idProfile.summaryCard.joinedLabel,
       value: profile.joinedAtLabel,
@@ -125,6 +131,12 @@ export function ProfileSummaryCard({
             </Badge>
           ))}
         </div>
+
+        {profile.bio?.trim() && (
+          <p className="text-xs text-neutral-600 text-center leading-relaxed">
+            {profile.bio.trim()}
+          </p>
+        )}
 
         <div className="h-px w-full bg-neutral-200" aria-hidden="true" />
 

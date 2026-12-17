@@ -8,7 +8,6 @@ import {
   HeroCannotDeleteDialog,
   HeroDeleteDialog,
   HeroFormDialog,
-  HeroSkeleton,
   HeroStats,
   HeroTable,
   HeroToolbar,
@@ -56,16 +55,6 @@ export const Route = createFileRoute("/admin/_auth/hero/")({
  */
 function HeroPage() {
   const navigate = useNavigate();
-
-  // Simulasi loading skeleton selama 3 detik saat awal render
-  const [isLoading, setIsLoading] = React.useState(true);
-  React.useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
 
   const searchParams = Route.useSearch();
   const beneficiaryParam = searchParams.beneficiary || "all";
@@ -335,43 +324,37 @@ function HeroPage() {
 
   return (
     <div className="space-y-6 w-full pb-8">
-      {isLoading ? (
-        <HeroSkeleton />
-      ) : (
-        <>
-          {/* Ringkasan Statistik Heroes */}
-          <HeroStats stats={statsData} />
+      {/* Ringkasan Statistik Heroes */}
+      <HeroStats stats={statsData} />
 
-          {/* Toolbar Filter & Pencarian */}
-          <HeroToolbar
-            beneficiaries={defaultHeroBeneficiaryOptions}
-            selectedBeneficiaryId={effectiveBeneficiary}
-            onBeneficiaryChange={handleBeneficiaryChange}
-            selectedSectorId={effectiveSector}
-            onSectorChange={handleSectorChange}
-            searchQuery={searchQuery}
-            onSearchChange={handleSearchChange}
-            onAddHero={handleOpenAdd}
-          />
+      {/* Toolbar Filter & Pencarian */}
+      <HeroToolbar
+        beneficiaries={defaultHeroBeneficiaryOptions}
+        selectedBeneficiaryId={effectiveBeneficiary}
+        onBeneficiaryChange={handleBeneficiaryChange}
+        selectedSectorId={effectiveSector}
+        onSectorChange={handleSectorChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onAddHero={handleOpenAdd}
+      />
 
-          {/* Tabel Daftar Heroes */}
-          <HeroTable
-            data={paginatedHeroes}
-            totalCount={totalCount}
-            currentPage={safePage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            perPage={per_page}
-            onPerPageChange={handlePerPageChange}
-            hasActiveFilters={hasActiveFilters}
-            onResetFilters={handleResetFilters}
-            onViewDetail={handleViewDetail}
-            onEditHero={handleOpenEdit}
-            onDeleteHero={handleRequestDelete}
-            userRole={userRole}
-          />
-        </>
-      )}
+      {/* Tabel Daftar Heroes */}
+      <HeroTable
+        data={paginatedHeroes}
+        totalCount={totalCount}
+        currentPage={safePage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+        perPage={per_page}
+        onPerPageChange={handlePerPageChange}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={handleResetFilters}
+        onViewDetail={handleViewDetail}
+        onEditHero={handleOpenEdit}
+        onDeleteHero={handleRequestDelete}
+        userRole={userRole}
+      />
 
       {/* Modal Tambah & Edit Hero */}
       <HeroFormDialog

@@ -21,6 +21,7 @@ export type ReimburseDataStatusFilter =
 
 export interface ReimburseDataItem extends ReimburseHistoryItem {
   applicantName: string;
+  applicantEmail?: string;
   applicantAvatarSrc?: string;
   isNewlyCompleted?: boolean;
 }
@@ -276,6 +277,7 @@ export function mapReimbursementToDataItem(
       record.applicant_name ??
       applicantName ??
       `Staf (${record.user_id.slice(0, 8)})`,
+    applicantEmail: record.applicant_email,
     applicantAvatarSrc: resolvedAvatar,
     method: record.method,
     destinationNumber: record.target,

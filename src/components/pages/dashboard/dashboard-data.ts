@@ -15,6 +15,7 @@ export interface ImpactStatItem {
   title: string;
   value: string;
   unit: string;
+  subtext?: string;
   styleVariant: "brand" | "default";
   iconName: "package" | "leaf" | "users";
   trend?: {
@@ -28,8 +29,11 @@ export interface ImpactStatItem {
 
 export function buildDashboardImpactStats(apiStats: {
   total_donations_completed: number;
+  total_sponsors_active: number;
   total_weight_kg: number;
+  total_volume_liters: number;
   total_beneficiaries_served: number;
+  total_portions: number;
 }): ImpactStatItem[] {
   const formatNum = (val: number) =>
     new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(val);
@@ -40,6 +44,9 @@ export function buildDashboardImpactStats(apiStats: {
       title: idDashboard.impactStats.foodRescueTitle,
       value: formatNum(apiStats.total_donations_completed),
       unit: idDashboard.impactStats.foodRescueUnit,
+      subtext: idDashboard.impactStats.activeSponsorsSubtext(
+        formatNum(apiStats.total_sponsors_active),
+      ),
       styleVariant: "brand",
       iconName: "package",
       illustrationKey: "fast-food",
@@ -50,6 +57,9 @@ export function buildDashboardImpactStats(apiStats: {
       title: idDashboard.impactStats.foodSavedTitle,
       value: formatNum(apiStats.total_weight_kg),
       unit: idDashboard.impactStats.foodSavedUnit,
+      subtext: idDashboard.impactStats.foodVolumeSubtext(
+        formatNum(apiStats.total_volume_liters),
+      ),
       styleVariant: "default",
       iconName: "leaf",
       illustrationKey: "organic-food",
@@ -60,6 +70,9 @@ export function buildDashboardImpactStats(apiStats: {
       title: idDashboard.impactStats.totalHeroesTitle,
       value: formatNum(apiStats.total_beneficiaries_served),
       unit: idDashboard.impactStats.totalHeroesUnit,
+      subtext: idDashboard.impactStats.portionsSubtext(
+        formatNum(apiStats.total_portions),
+      ),
       styleVariant: "default",
       iconName: "users",
       illustrationKey: "charity-heroes",

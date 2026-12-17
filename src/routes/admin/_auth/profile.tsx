@@ -140,6 +140,8 @@ function ProfilePage() {
       division: raw.division_name || "IT",
       role: normalizedRole,
       avatarSrc,
+      bio: raw.bio ?? "",
+      address: raw.address ?? "",
       joinedAtLabel: raw.joinedDate || "-",
     };
   }, [demoParam, myProfileQuery.data]);
@@ -308,15 +310,21 @@ function ProfilePage() {
     try {
       const nextName = draftValues.name.trim();
       const nextWhatsapp = draftValues.whatsapp.trim();
+      const nextBio = draftValues.bio.trim();
+      const nextAddress = draftValues.address.trim();
       const hasBasicChanges =
         nextName !== savedProfile.name ||
-        nextWhatsapp !== savedProfile.whatsapp;
+        nextWhatsapp !== savedProfile.whatsapp ||
+        nextBio !== (savedProfile.bio ?? "").trim() ||
+        nextAddress !== (savedProfile.address ?? "").trim();
 
       if (!demoParam && hasBasicChanges) {
         await updateMyProfileFn({
           data: {
             name: nextName,
             phone_number: nextWhatsapp || null,
+            bio: nextBio || null,
+            address: nextAddress || null,
           },
         });
       }
@@ -353,6 +361,8 @@ function ProfilePage() {
         division: draftValues.division,
         role: nextRole,
         whatsapp: nextWhatsapp,
+        bio: nextBio,
+        address: nextAddress,
       };
 
       setSavedProfile(nextProfile);
